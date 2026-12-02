@@ -13,10 +13,14 @@ function normalizeInviteCode(code: string): string {
   return code.toUpperCase().replace(/[\s-]/g, '');
 }
 
-// The client can send any X-Forwarded-For; proxies append to it, so the
-// last entry is the one our gateway saw (Kong locally). Cloudflare in front
-// of the hosted project sets cf-connecting-ip. Check which header carries the
-// real address on the hosted project before the pilot (supabase-plan.md).
+// Hosted (checked 2026-12-02): Cloudflare sets cf-connecting-ip to the real
+// address, and a request that brings its own CF-Connecting-IP is refused by
+// Cloudflare (403, "error code: 1000") before it gets here. X-Forwarded-For
+// there ends with an internal proxy from a pool, so it is only the local
+// fallback: Kong appends the address it saw, and the client controls the
+// first entries. True-Client-IP, X-Client-IP and Forwarded pass through as
+// the client sent them: never trust them. Without cf-connecting-ip on the
+// hosted project the limit would be shared by everyone, not bypassed.
 function clientIp(req: Request): string | null {
   const cloudflare = req.headers.get('cf-connecting-ip')?.trim();
   if (cloudflare) return cloudflare;

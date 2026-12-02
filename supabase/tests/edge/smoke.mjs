@@ -158,6 +158,18 @@ const spoofed = await joinOnce(joinBody(`spoof-${run}@smoke.kg`, 'ZZZZZZ'), {
 });
 check('a made-up X-Forwarded-For and device id do not reset the limit', spoofed.status === 429, spoofed);
 
+// join trusts cf-connecting-ip. Locally Kong passes on whatever the client
+// sends; on the hosted project Cloudflare must refuse it before join.
+if (!local) {
+  const cloudflare = await joinOnce(joinBody(`spoof-cf-${run}@smoke.kg`, 'ZZZZZZ'), {
+    'CF-Connecting-IP': `10.${Math.floor(Math.random() * 250)}.0.2`,
+    'X-Device-Id': `third-device-${run}`,
+  });
+  check('hosted: a made-up CF-Connecting-IP is refused before join (403 from Cloudflare)',
+    cloudflare.status === 403 && /error code: 1000|errorCode: 1000/.test(String(cloudflare.data)),
+    cloudflare.status);
+}
+
 // ── Storage and reports ──────────────────────────────────────
 
 const worker = joined.data.user;
@@ -259,7 +271,8 @@ function listen(token, userId) {
       if (frame.event === 'broadcast') events.push(frame.payload);
     });
     ws.addEventListener('error', () => resolve('error'));
-    setTimeout(() => resolve('timeout'), 5000);
+    // The hosted Realtime can take a while to wake up on the first connection.
+    setTimeout(() => resolve('timeout'), local ? 5000 : 15000);
   });
   return { joined, events, close: () => ws.close() };
 }
@@ -274,7 +287,8 @@ async function waitFor(predicate, ms = 5000) {
 
 const ownerId = (await rpc('get_me', ownerToken)).data.user.id;
 const ownerListener = listen(ownerToken, ownerId);
-check('the owner joins the own private channel', (await ownerListener.joined) === 'ok');
+const ownerJoined = await ownerListener.joined;
+check('the owner joins the own private channel', ownerJoined === 'ok', ownerJoined);
 
 const spy = listen(workerSession.access_token, ownerId);
 check('a worker cannot join the owner\'s channel', (await spy.joined) !== 'ok');
