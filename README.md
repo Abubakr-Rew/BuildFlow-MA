@@ -133,6 +133,25 @@ Supabase на компьютере, а телефон подключите по 
 - экран «Сборка настроена неверно» — запуск без `--dart-define-from-file=env/local.env`;
 - «Слишком много попыток» при входе по коду — сервер разрешает 10 попыток в минуту, подождите минуту.
 
+## Облачный сервер
+
+Облачный проект Supabase (Frankfurt) нужен, чтобы приложение работало на любом телефоне без кабеля. Его URL и
+publishable-ключ лежат в `env/cloud.env` (не попадает в git):
+
+1. Скопируйте `env/cloud.env.example` в `env/cloud.env`, впишите URL проекта и publishable-ключ (дашборд →
+   Project Settings → API Keys, ключ `sb_publishable_…`). **Secret-ключ (`sb_secret_…`) в приложение не кладите
+   никогда:** он обходит все права доступа, а из APK его достанет кто угодно. Приложение с таким ключом не запустится.
+2. Соберите APK (нужен release-ключ, ниже):
+   ```bash
+   flutter build apk --release --dart-define-from-file=env/cloud.env
+   ```
+   Файл — `build/app/outputs/flutter-apk/app-release.apk`. Перед каждой новой сборкой увеличьте номер в `pubspec.yaml`.
+3. Проверка сервера: `node --env-file=env/cloud.env supabase/tests/edge/smoke.mjs`. Смоук создаёт в облаке свои
+   тестовые компании «Смоук …» и пользователей `@smoke.kg`.
+
+Демо-данных и демо-входов в облаке нет: первую компанию регистрирует директор в приложении, остальные входят по коду
+приглашения. Как обновлять схему и функции облака — [`docs/supabase-plan.md`](docs/supabase-plan.md), «Облачный проект».
+
 ## Release-ключ
 
 Release-сборка (`flutter build apk --release`, `flutter run --release`) подписывается своим ключом из

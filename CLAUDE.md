@@ -4,7 +4,7 @@
 Flutter-приложение для ежедневных фото-отчётов со стройки для небольших строительных компаний Бишкека.
 Прораб снимает объект и отправляет отчёт, владелец видит прогресс за день. Интерфейс только на русском.
 Два режима сборки (`--dart-define=BACKEND`): `fake` — in-memory Fake-репозитории с демо-данными (по умолчанию в debug
-и тестах), `supabase` — бэкенд на Supabase (`supabase/`, пока только локальный стек на компьютере, см. «Бэкенд»).
+и тестах), `supabase` — бэкенд на Supabase (`supabase/`: локальный стек на компьютере или облачный проект, см. «Бэкенд»).
 Основная цель — Android (тестируем на Xiaomi).
 
 ## Команды
@@ -15,6 +15,7 @@ flutter gen-l10n                                          # после прав�
 dart run flutter_launcher_icons                           # после правки assets/icon/ (см. «Подводные камни»)
 flutter run                                               # на подключённом устройстве, демо-данные
 flutter run --dart-define-from-file=env/local.env         # с локальным Supabase (README: adb reverse, env)
+flutter build apk --release --dart-define-from-file=env/cloud.env  # APK с облачным Supabase (README «Облачный сервер»)
 flutter analyze                                           # цель: "No issues found!" (~2 мин)
 flutter test                                              # все тесты
 flutter test test/core/error/result_test.dart             # один файл
@@ -26,6 +27,7 @@ npx supabase@2.122.0 start                                # локальный �
 npx supabase@2.122.0 db reset                             # миграции + seed.sql
 npx supabase@2.122.0 test db                              # pgTAP
 node supabase/tests/edge/smoke.mjs                        # Edge Functions, Storage, Realtime по HTTP
+node --env-file=env/cloud.env supabase/tests/edge/smoke.mjs  # то же на облаке (без демо-данных)
 node tool/local_env.mjs                                   # env/local.env (URL и ключ, не в git) из supabase status
 flutter test integration/supabase --dart-define-from-file=env/local.env  # клиент против стека (не в flutter test)
 ```
@@ -309,7 +311,12 @@ UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_l
 
 ## Бэкенд (Supabase)
 Подробно — [docs/supabase-plan.md](docs/supabase-plan.md): решения, схема, соответствие эндпоинтов функциям, клиент,
-что сделать перед пилотом. Только локально: приложение ходит в стек на компьютере (`BACKEND=supabase`, README).
+что сделать перед пилотом. Локальный стек (`env/local.env`) и облачный проект (`env/cloud.env`, оба не в git).
+- Облако обновляется только вручную: `db push --linked` (сначала `--dry-run`), `functions deploy join remove-member
+  --use-api`. Настройки Auth — в дашборде, не `config push`: он унёс бы в облако локальные значения шаблона
+  (supabase-plan.md, «Облачный проект»). Seed в облако не идёт, интеграционный тест там не запускается.
+- Ключи только новые: в приложении publishable, в Edge Functions `SUPABASE_SECRET_KEYS['default']`. Legacy
+  `anon` / `service_role` в облаке выключены.
 - `supabase/migrations/` — по файлу на этап. Уже закоммиченную миграцию не править, а писать новую
   (`create or replace`, `drop trigger` …): после `db push` в облако старые миграции не перезапускаются.
 - Чтение — RPC `get_*` с правами вызывающего под RLS. Запись — только RPC с `security definer`, которые сами
@@ -560,18 +567,19 @@ UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_l
   Семейство задаётся в `AppTextTheme` на каждом стиле, а не только в `ThemeData`: AppBar и кнопки берут стили прямо оттуда.
 
 ## Текущее состояние
-Готово (на Fake-данных и на локальном Supabase): вход, регистрация и вход по коду приглашения, сплэш, объекты (список со сводкой дня и фильтром,
+Готово (на Fake-данных, на локальном Supabase и в облаке): вход, регистрация и вход по коду приглашения, сплэш, объекты (список со сводкой дня и фильтром,
 детали, статус, готовность, команда объекта), команда и коды приглашения по ролям, поиск людей по имени и фамилии, отчёты (создание с камерой или галереей, список по дням, детали, время съёмки фото), профиль и тема
 (сохраняется между запусками), три роли, чат этапов 1–3 (чаты объектов и личные, текст, фото, голосовые, статусы, непрочитанные),
 сжатие фото на устройстве (Android), общий полноэкранный просмотр фото.
 Визуальный стиль — см. «Дизайн-токены и компоненты».
-Бэкенд на Supabase (локально): схема, RLS, RPC всех пяти фич, Storage, Realtime, Edge Functions `join` и
+Бэкенд на Supabase (локально и в облаке, Frankfurt): схема, RLS, RPC всех пяти фич, Storage, Realtime, Edge Functions `join` и
 `remove-member`, демо-данные, тесты pgTAP и смоук — см. «Бэкенд (Supabase)». Клиент подключён: `Supabase*Repository`,
 сессия, загрузки и подписанные ссылки, Realtime с догрузом, интеграционный тест.
-Заглушки и пробелы: облачный проект Supabase (только локальный стек), пуши, сжатие фото на iOS, черновики отчётов
+Заглушки и пробелы: пуши, сжатие фото на iOS, черновики отчётов
 (`DraftReport` есть в репозитории, но UI нет).
-Android-сборка: свой ID, название, значок, release-подпись (проверено на Xiaomi 2026-11-25). APK с `env/local.env` ходит
-на `127.0.0.1` через `adb reverse`; на чужих телефонах заработает только сборка с облачным проектом (или демо `BACKEND=fake`).
+Android-сборка: свой ID, название, значок, release-подпись (проверено на Xiaomi 2026-11-25). APK с `env/cloud.env`
+работает на любом телефоне через интернет (проверено по мобильному интернету 2026-12-02); с `env/local.env` — только
+на `127.0.0.1` через `adb reverse`.
 Подробности и этапы — в [PROGRESS.md](PROGRESS.md); он отстаёт от кода, сверяйся с кодом.
 
 ## Правила работы
