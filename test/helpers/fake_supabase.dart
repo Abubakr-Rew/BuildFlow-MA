@@ -56,7 +56,7 @@ class FakeSupabase {
   FakeSupabase() {
     client = SupabaseClient(
       url,
-      'anon-key',
+      'sb_publishable_test',
       httpClient: MockClient(_handleHttp),
       authOptions: const AuthClientOptions(
         autoRefreshToken: false,
@@ -65,7 +65,12 @@ class FakeSupabase {
       ),
     );
     final dio = Dio()..httpClientAdapter = _DioAdapter(this);
-    gateway = SupabaseGateway(client, url: url, anonKey: 'anon-key', dio: dio);
+    gateway = SupabaseGateway(
+      client,
+      url: url,
+      publishableKey: 'sb_publishable_test',
+      dio: dio,
+    );
   }
 
   static const url = 'http://supabase.test';

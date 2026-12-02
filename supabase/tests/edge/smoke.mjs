@@ -1,13 +1,24 @@
-// End-to-end check of the Edge Functions over HTTP against the local stack:
+// End-to-end check of the Edge Functions, Storage and Realtime over HTTP.
+// Against the local stack:
 //   npx supabase@2.122.0 start
 //   node supabase/tests/edge/smoke.mjs
+// Against the hosted project (URL and publishable key from the env file):
+//   node --env-file=env/cloud.env supabase/tests/edge/smoke.mjs
 // Creates its own users with unique emails, so it can run any number of
-// times. Exits with 1 if a check fails.
+// times; on the hosted project they stay (companies «Смоук …», *@smoke.kg).
+// Exits with 1 if a check fails.
 
-// The local stack's well-known anon key (the same for every `supabase start`).
+// The local stack's well-known publishable key (the same for every
+// `supabase start`). Only the publishable key: the app never has more.
 const url = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321';
-const anonKey = process.env.SUPABASE_ANON_KEY ??
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0';
+const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY ?? 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
+if (!publishableKey.startsWith('sb_publishable_')) {
+  console.error('SUPABASE_PUBLISHABLE_KEY must be the publishable key (sb_publishable_…).');
+  process.exit(1);
+}
+// The seed (supabase/seed.sql) is only in the local stack.
+const local = ['127.0.0.1', 'localhost', '10.0.2.2'].includes(new URL(url).hostname);
+console.log(`${url}${local ? '' : ' (hosted: no demo data)'}\n`);
 
 const run = Date.now().toString(36);
 let failed = 0;
@@ -27,7 +38,7 @@ async function call(path, { method = 'POST', token, body, headers = {} } = {}) {
   const res = await fetch(`${url}${path}`, {
     method,
     headers: {
-      apikey: anonKey,
+      apikey: publishableKey,
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...headers,
@@ -77,19 +88,23 @@ async function signIn(email) {
   return res.data?.access_token;
 }
 
-const demoOwner = await signIn('owner@buildflow.kg');
-check('the demo owner signs in with 123456', !!demoOwner);
-if (demoOwner) {
-  const chats = (await rpc('get_chats', demoOwner)).data ?? [];
-  check('the demo owner sees 4 projects, 5 reports and 3 unread messages in 5 chats',
-    (await rpc('get_projects', demoOwner)).data?.length === 4 &&
-      (await rpc('get_reports', demoOwner)).data?.length === 5 &&
-      chats.length === 5 && chats.reduce((sum, c) => sum + c.unreadCount, 0) === 3,
-    chats.map((c) => [c.title, c.unreadCount]));
+if (local) {
+  const demoOwner = await signIn('owner@buildflow.kg');
+  check('the demo owner signs in with 123456', !!demoOwner);
+  if (demoOwner) {
+    const chats = (await rpc('get_chats', demoOwner)).data ?? [];
+    check('the demo owner sees 4 projects, 5 reports and 3 unread messages in 5 chats',
+      (await rpc('get_projects', demoOwner)).data?.length === 4 &&
+        (await rpc('get_reports', demoOwner)).data?.length === 5 &&
+        chats.length === 5 && chats.reduce((sum, c) => sum + c.unreadCount, 0) === 3,
+      chats.map((c) => [c.title, c.unreadCount]));
+  }
+  const demoWorker = await signIn('worker3@buildflow.kg');
+  check('a demo worker sees only the own project',
+    (await rpc('get_projects', demoWorker)).data?.map((p) => p.name).join() === 'Офис «Байтик»');
+} else {
+  console.log('skip demo data: the seed is not pushed to the hosted project');
 }
-const demoWorker = await signIn('worker3@buildflow.kg');
-check('a demo worker sees only the own project',
-  (await rpc('get_projects', demoWorker)).data?.map((p) => p.name).join() === 'Офис «Байтик»');
 
 // ── Join ─────────────────────────────────────────────────────
 
@@ -143,6 +158,18 @@ const spoofed = await joinOnce(joinBody(`spoof-${run}@smoke.kg`, 'ZZZZZZ'), {
 });
 check('a made-up X-Forwarded-For and device id do not reset the limit', spoofed.status === 429, spoofed);
 
+// join trusts cf-connecting-ip. Locally Kong passes on whatever the client
+// sends; on the hosted project Cloudflare must refuse it before join.
+if (!local) {
+  const cloudflare = await joinOnce(joinBody(`spoof-cf-${run}@smoke.kg`, 'ZZZZZZ'), {
+    'CF-Connecting-IP': `10.${Math.floor(Math.random() * 250)}.0.2`,
+    'X-Device-Id': `third-device-${run}`,
+  });
+  check('hosted: a made-up CF-Connecting-IP is refused before join (403 from Cloudflare)',
+    cloudflare.status === 403 && /error code: 1000|errorCode: 1000/.test(String(cloudflare.data)),
+    cloudflare.status);
+}
+
 // ── Storage and reports ──────────────────────────────────────
 
 const worker = joined.data.user;
@@ -154,7 +181,7 @@ async function storage(path, { method = 'POST', token, body, contentType } = {})
   const res = await fetch(`${url}/storage/v1/${path}`, {
     method,
     headers: {
-      apikey: anonKey,
+      apikey: publishableKey,
       Authorization: `Bearer ${token}`,
       ...(contentType ? { 'Content-Type': contentType } : {}),
     },
@@ -225,7 +252,7 @@ check('a worker not on the project gets no link', notVisible.status >= 400, notV
 // Joins the private channel `user:<userId>` over the Realtime websocket
 // (Phoenix protocol). Resolves with the join status and collects broadcasts.
 function listen(token, userId) {
-  const ws = new WebSocket(`${url.replace(/^http/, 'ws')}/realtime/v1/websocket?apikey=${anonKey}&vsn=1.0.0`);
+  const ws = new WebSocket(`${url.replace(/^http/, 'ws')}/realtime/v1/websocket?apikey=${publishableKey}&vsn=1.0.0`);
   const events = [];
   const joined = new Promise((resolve) => {
     ws.addEventListener('open', () => {
@@ -244,7 +271,8 @@ function listen(token, userId) {
       if (frame.event === 'broadcast') events.push(frame.payload);
     });
     ws.addEventListener('error', () => resolve('error'));
-    setTimeout(() => resolve('timeout'), 5000);
+    // The hosted Realtime can take a while to wake up on the first connection.
+    setTimeout(() => resolve('timeout'), local ? 5000 : 15000);
   });
   return { joined, events, close: () => ws.close() };
 }
@@ -259,7 +287,8 @@ async function waitFor(predicate, ms = 5000) {
 
 const ownerId = (await rpc('get_me', ownerToken)).data.user.id;
 const ownerListener = listen(ownerToken, ownerId);
-check('the owner joins the own private channel', (await ownerListener.joined) === 'ok');
+const ownerJoined = await ownerListener.joined;
+check('the owner joins the own private channel', ownerJoined === 'ok', ownerJoined);
 
 const spy = listen(workerSession.access_token, ownerId);
 check('a worker cannot join the owner\'s channel', (await spy.joined) !== 'ok');
@@ -303,8 +332,17 @@ const login = await call('/auth/v1/token?grant_type=password', {
 });
 check('the removed member cannot sign in', login.status >= 400 && !login.data?.access_token, login);
 
+// verify_jwt = true lets an API key through (supabase.com/docs/guides/functions/auth-headers):
+// the function itself must turn away a caller without a user's token.
 const noToken = await call('/functions/v1/remove-member', { body: { memberId: worker.id } });
 check('remove-member without a token: 401', noToken.status === 401, noToken);
+
+const keyAsToken = await removeMember(publishableKey, worker.id);
+check('remove-member with the publishable key as the bearer (a client before sign-in): 401',
+  keyAsToken.status === 401, keyAsToken);
+
+const forged = await removeMember(`${ownerToken.slice(0, -4)}AAAA`, worker.id);
+check('remove-member with a forged token: 401', forged.status === 401, forged);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

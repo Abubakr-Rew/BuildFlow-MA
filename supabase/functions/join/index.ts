@@ -7,16 +7,20 @@
 // The code is spent by the registration trigger in the transaction that
 // creates the user: GoTrue checks the email first, so a taken email leaves the
 // code unspent, and a code that doesn't fit rejects the user (supabase-plan.md).
-import { adminClient, anonClient, error, json, readJson } from '../_shared/supabase.ts';
+import { adminClient, appClient, error, json, readJson } from '../_shared/supabase.ts';
 
 function normalizeInviteCode(code: string): string {
   return code.toUpperCase().replace(/[\s-]/g, '');
 }
 
-// The client can send any X-Forwarded-For; proxies append to it, so the
-// last entry is the one our gateway saw (Kong locally). Cloudflare in front
-// of the hosted project sets cf-connecting-ip. Check which header carries the
-// real address on the hosted project before the pilot (supabase-plan.md).
+// Hosted (checked 2026-12-02): Cloudflare sets cf-connecting-ip to the real
+// address, and a request that brings its own CF-Connecting-IP is refused by
+// Cloudflare (403, "error code: 1000") before it gets here. X-Forwarded-For
+// there ends with an internal proxy from a pool, so it is only the local
+// fallback: Kong appends the address it saw, and the client controls the
+// first entries. True-Client-IP, X-Client-IP and Forwarded pass through as
+// the client sent them: never trust them. Without cf-connecting-ip on the
+// hosted project the limit would be shared by everyone, not bypassed.
 function clientIp(req: Request): string | null {
   const cloudflare = req.headers.get('cf-connecting-ip')?.trim();
   if (cloudflare) return cloudflare;
@@ -76,7 +80,7 @@ Deno.serve(async (req) => {
     return error(500, createError.message);
   }
 
-  const client = anonClient();
+  const client = appClient();
   const { data: signIn, error: signInError } = await client.auth.signInWithPassword({ email, password });
   if (signInError || !signIn.session) return error(500, signInError?.message ?? 'No session');
 

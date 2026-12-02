@@ -9,7 +9,7 @@ final supabaseGatewayProvider = Provider<SupabaseGateway>((ref) {
   final gateway = SupabaseGateway(
     Supabase.instance.client,
     url: kBackendConfig.supabaseUrl,
-    anonKey: kBackendConfig.supabaseAnonKey,
+    publishableKey: kBackendConfig.supabasePublishableKey,
   );
   ref.onDispose(gateway.dispose);
   return gateway;

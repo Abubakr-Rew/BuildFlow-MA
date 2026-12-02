@@ -123,7 +123,8 @@ Supabase на компьютере, а телефон подключите по 
 `adb reverse` тогда не нужен.
 
 **Режимы сборки** задаются через `--dart-define`: `BACKEND=fake` (демо-данные) или `BACKEND=supabase` с
-`SUPABASE_URL` и `SUPABASE_ANON_KEY`. Без `BACKEND` debug-сборка работает на демо-данных, а release-сборка
+`SUPABASE_URL` и `SUPABASE_PUBLISHABLE_KEY` (publishable-ключ `sb_publishable_…`; secret-ключ и старый anon-ключ
+приложение не примет). Без `BACKEND` debug-сборка работает на демо-данных, а release-сборка
 не запускается и показывает, чего не хватает: release нужно собирать либо с сервером, либо явно с
 `--dart-define=BACKEND=fake` (демо-сборка).
 
@@ -131,6 +132,25 @@ Supabase на компьютере, а телефон подключите по 
 - «Нет подключения» на телефоне — не выполнен `adb reverse` или не запущен сервер (`npx supabase@2.122.0 status`);
 - экран «Сборка настроена неверно» — запуск без `--dart-define-from-file=env/local.env`;
 - «Слишком много попыток» при входе по коду — сервер разрешает 10 попыток в минуту, подождите минуту.
+
+## Облачный сервер
+
+Облачный проект Supabase (Frankfurt) нужен, чтобы приложение работало на любом телефоне без кабеля. Его URL и
+publishable-ключ лежат в `env/cloud.env` (не попадает в git):
+
+1. Скопируйте `env/cloud.env.example` в `env/cloud.env`, впишите URL проекта и publishable-ключ (дашборд →
+   Project Settings → API Keys, ключ `sb_publishable_…`). **Secret-ключ (`sb_secret_…`) в приложение не кладите
+   никогда:** он обходит все права доступа, а из APK его достанет кто угодно. Приложение с таким ключом не запустится.
+2. Соберите APK (нужен release-ключ, ниже):
+   ```bash
+   flutter build apk --release --dart-define-from-file=env/cloud.env
+   ```
+   Файл — `build/app/outputs/flutter-apk/app-release.apk`. Перед каждой новой сборкой увеличьте номер в `pubspec.yaml`.
+3. Проверка сервера: `node --env-file=env/cloud.env supabase/tests/edge/smoke.mjs`. Смоук создаёт в облаке свои
+   тестовые компании «Смоук …» и пользователей `@smoke.kg`.
+
+Демо-данных и демо-входов в облаке нет: первую компанию регистрирует директор в приложении, остальные входят по коду
+приглашения. Как обновлять схему и функции облака — [`docs/supabase-plan.md`](docs/supabase-plan.md), «Облачный проект».
 
 ## Release-ключ
 

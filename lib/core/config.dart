@@ -18,7 +18,11 @@ enum Backend {
 /// * `BACKEND` — `fake` or `supabase`. Unset means `fake` in debug, profile
 ///   and tests; a release build must say it, so a release never falls back
 ///   to the demo data by accident.
-/// * `SUPABASE_URL`, `SUPABASE_ANON_KEY` — required with `supabase`.
+/// * `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` — required with `supabase`.
+///   The key must be the project's publishable key (`sb_publishable_…`).
+///   A secret key (`sb_secret_…`) bypasses RLS and anyone can pull it out
+///   of an APK, so it is refused; so is the legacy anon JWT, which Supabase
+///   is retiring.
 ///
 /// Locally they come from a file kept out of git:
 /// `flutter run --dart-define-from-file=env/local.env` (see README).
@@ -27,7 +31,7 @@ class BackendConfig {
   const BackendConfig({
     required this.backend,
     this.supabaseUrl = '',
-    this.supabaseAnonKey = '',
+    this.supabasePublishableKey = '',
   });
 
   /// Reads the `--dart-define`s; throws [BackendConfigError] if the build
@@ -35,7 +39,8 @@ class BackendConfig {
   factory BackendConfig.fromEnvironment() => BackendConfig.parse(
         backend: const String.fromEnvironment('BACKEND'),
         supabaseUrl: const String.fromEnvironment('SUPABASE_URL'),
-        supabaseAnonKey: const String.fromEnvironment('SUPABASE_ANON_KEY'),
+        supabasePublishableKey:
+            const String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY'),
         release: kReleaseMode,
       );
 
@@ -43,17 +48,17 @@ class BackendConfig {
   factory BackendConfig.parse({
     required String backend,
     required String supabaseUrl,
-    required String supabaseAnonKey,
+    required String supabasePublishableKey,
     required bool release,
   }) {
     final url = supabaseUrl.trim();
-    final key = supabaseAnonKey.trim();
+    final key = supabasePublishableKey.trim();
     switch (backend.trim()) {
       case '' when release:
         throw const BackendConfigError(
           'A release build needs --dart-define=BACKEND=supabase with '
-          'SUPABASE_URL and SUPABASE_ANON_KEY, or BACKEND=fake for a demo '
-          'build.',
+          'SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY, or BACKEND=fake for a '
+          'demo build.',
         );
       case '' || 'fake':
         return const BackendConfig(backend: Backend.fake);
@@ -61,16 +66,32 @@ class BackendConfig {
         if (url.isEmpty || key.isEmpty) {
           throw const BackendConfigError(
             'BACKEND=supabase needs --dart-define=SUPABASE_URL and '
-            'SUPABASE_ANON_KEY (e.g. --dart-define-from-file=env/local.env).',
+            'SUPABASE_PUBLISHABLE_KEY '
+            '(e.g. --dart-define-from-file=env/local.env).',
           );
         }
         if (Uri.tryParse(url)?.hasScheme != true) {
           throw BackendConfigError('SUPABASE_URL is not a URL: $url');
         }
+        // The key itself never goes into the message.
+        if (key.startsWith('sb_secret_')) {
+          throw const BackendConfigError(
+            'SUPABASE_PUBLISHABLE_KEY is a secret key (sb_secret_…): it must '
+            'never be built into the app. Use the publishable key '
+            '(sb_publishable_…) and rotate this secret key if the build left '
+            'the computer.',
+          );
+        }
+        if (!key.startsWith('sb_publishable_')) {
+          throw const BackendConfigError(
+            'SUPABASE_PUBLISHABLE_KEY must be the publishable key '
+            '(sb_publishable_…), not a legacy anon key.',
+          );
+        }
         return BackendConfig(
           backend: Backend.supabase,
           supabaseUrl: url,
-          supabaseAnonKey: key,
+          supabasePublishableKey: key,
         );
       case final other:
         throw BackendConfigError(
@@ -81,7 +102,7 @@ class BackendConfig {
 
   final Backend backend;
   final String supabaseUrl;
-  final String supabaseAnonKey;
+  final String supabasePublishableKey;
 
   bool get isFake => backend == Backend.fake;
 }

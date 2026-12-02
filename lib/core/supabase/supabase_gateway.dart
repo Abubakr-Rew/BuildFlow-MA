@@ -21,7 +21,7 @@ class SupabaseGateway {
   SupabaseGateway(
     this.client, {
     required this.url,
-    required this.anonKey,
+    required this.publishableKey,
     Dio? dio,
   }) : _dio = dio ?? Dio() {
     _auth = client.auth.onAuthStateChange.listen(
@@ -46,9 +46,9 @@ class SupabaseGateway {
 
   final SupabaseClient client;
 
-  /// Project URL and anon key, for the Storage requests made with Dio.
+  /// Project URL and publishable key, for the Storage requests made with Dio.
   final String url;
-  final String anonKey;
+  final String publishableKey;
 
   final Dio _dio;
   late final StreamSubscription<AuthState> _auth;
@@ -161,7 +161,7 @@ class SupabaseGateway {
             options: Options(
               headers: {
                 'Authorization': 'Bearer $token',
-                'apikey': anonKey,
+                'apikey': publishableKey,
                 Headers.contentTypeHeader: contentType,
                 Headers.contentLengthHeader: length,
                 'x-upsert': 'false',
