@@ -29,8 +29,8 @@ final membersProvider =
 class MembersNotifier extends AsyncNotifier<List<Member>> {
   @override
   Future<List<Member>> build() async {
-    // Reload when the logged-in user changes.
-    ref.watch(currentUserProvider);
+    // Reload when the logged-in user changes; signed out, nothing to load.
+    if (ref.watch(currentUserProvider) == null) return const [];
 
     final repo = ref.watch(teamRepositoryProvider);
     final result = await repo.getMembers();

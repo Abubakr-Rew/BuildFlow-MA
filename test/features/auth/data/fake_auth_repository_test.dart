@@ -98,6 +98,20 @@ void main() {
       expect(await storage.readToken(), isNull);
     });
 
+    test('logout is local at once and its latency spares a new sign-in',
+        () async {
+      await repo.login(email: 'owner@buildflow.kg', password: '123456');
+
+      final done = repo.logout();
+      expect(repo.currentUser, isNull);
+      await repo.login(email: 'foreman1@buildflow.kg', password: '123456');
+      await done;
+
+      expect(repo.currentUser?.email, 'foreman1@buildflow.kg');
+      expect(await storage.readToken(), isNotNull);
+      expect((await repo.restoreSession()).value.email, 'foreman1@buildflow.kg');
+    });
+
     test('restoreSession restores from storage', () async {
       // Login first to populate storage
       await repo.login(email: 'owner@buildflow.kg', password: '123456');

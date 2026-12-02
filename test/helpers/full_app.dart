@@ -41,6 +41,7 @@ class FullApp {
   static Future<FullApp> pump(
     WidgetTester tester, {
     List<Override> overrides = const [],
+    bool dark = false,
   }) async {
     tester.view
       ..physicalSize = const Size(1080, 2340)
@@ -59,7 +60,7 @@ class FullApp {
         container: container,
         child: MaterialApp.router(
           routerConfig: router,
-          theme: AppTheme.light,
+          theme: dark ? AppTheme.dark : AppTheme.light,
           locale: const Locale('ru'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,

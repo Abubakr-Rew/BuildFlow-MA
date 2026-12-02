@@ -53,7 +53,7 @@ class FakeRequest {
 /// without a server. Storage uploads and downloads (Dio) go to the same
 /// handlers.
 class FakeSupabase {
-  FakeSupabase() {
+  FakeSupabase({Duration signOutTimeout = const Duration(seconds: 10)}) {
     client = SupabaseClient(
       url,
       'sb_publishable_test',
@@ -70,6 +70,7 @@ class FakeSupabase {
       url: url,
       publishableKey: 'sb_publishable_test',
       dio: dio,
+      signOutTimeout: signOutTimeout,
     );
   }
 
@@ -112,13 +113,21 @@ class FakeSupabase {
       [for (final r in requests) if (r.url.path == path) r];
 
   /// Puts a valid session of [userId] into the client, as if signed in.
-  Future<void> signIn(String userId, {String email = 'user@buildflow.kg'}) =>
-      client.auth.recoverSession(jsonEncode(sessionJson(userId, email: email)));
+  /// Another [sessionId] is another sign-in of the same user.
+  Future<void> signIn(
+    String userId, {
+    String email = 'user@buildflow.kg',
+    String sessionId = 's1',
+  }) =>
+      client.auth.recoverSession(
+        jsonEncode(sessionJson(userId, email: email, sessionId: sessionId)),
+      );
 
   /// GoTrue's session JSON for [userId], with a token valid for an hour.
   static Map<String, dynamic> sessionJson(
     String userId, {
     String email = 'user@buildflow.kg',
+    String sessionId = 's1',
   }) {
     final exp = DateTime.now().add(const Duration(hours: 1));
     String part(Map<String, Object?> json) =>
@@ -126,6 +135,7 @@ class FakeSupabase {
     final token = '${part({'alg': 'HS256', 'typ': 'JWT'})}.'
         '${part({
           'sub': userId,
+          'session_id': sessionId,
           'role': 'authenticated',
           'exp': exp.millisecondsSinceEpoch ~/ 1000,
         })}.signature';
@@ -134,7 +144,7 @@ class FakeSupabase {
       'token_type': 'bearer',
       'expires_in': 3600,
       'expires_at': exp.millisecondsSinceEpoch ~/ 1000,
-      'refresh_token': 'refresh-$userId',
+      'refresh_token': 'refresh-$userId-$sessionId',
       'user': {
         'id': userId,
         'aud': 'authenticated',

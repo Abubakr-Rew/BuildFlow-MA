@@ -286,9 +286,11 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<Result<void>> logout() async {
-    await _simulateLatency();
+    // Signed out at once, like the real repository; the latency stands for
+    // the server's part and must not undo a sign-in that came meanwhile.
     _currentUser = null;
     await secureStorage.clearAll();
+    await _simulateLatency();
     return const Success(null);
   }
 }

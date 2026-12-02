@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:buildflow/core/error/failures.dart';
@@ -301,6 +302,35 @@ void main() {
     expect(supabase.client.auth.currentSession, isNull);
     expect(repo.currentUser, isNull);
     expect(await storage.readJson(cachedProfileKey), isNull);
+  });
+
+  test('logout is local at once; a late server answer keeps the next sign-in',
+      () async {
+    signInAnswers(session());
+    supabase.rpc('get_me', _me);
+    await repo.login(email: 'owner@buildflow.kg', password: '123456');
+    final answer = Completer<FakeReply>();
+    supabase.on('POST', '/auth/v1/logout', (_) => answer.future);
+
+    final done = repo.logout();
+    expect(supabase.client.auth.currentSession, isNull);
+    expect(repo.currentUser, isNull);
+
+    // Signed in again (another session) before the server answered.
+    signInAnswers(
+      FakeReply(
+        200,
+        FakeSupabase.sessionJson(_userId, email: _owner.email, sessionId: 's2'),
+      ),
+    );
+    expect((await repo.login(email: 'owner@buildflow.kg', password: '123456'))
+        .isSuccess, isTrue);
+    answer.complete(const FakeReply(204));
+    await done;
+
+    expect(supabase.client.auth.currentSession, isNotNull);
+    expect(repo.currentUser, _owner);
+    expect(await storage.readJson(cachedProfileKey), isNotNull);
   });
 
   test('a session ended by the server forgets the profile too', () async {
