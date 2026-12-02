@@ -34,7 +34,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const _url = String.fromEnvironment('SUPABASE_URL');
-const _key = String.fromEnvironment('SUPABASE_ANON_KEY');
+const _key = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
 
 /// The seeded «Ала-Тоо» of foreman1@ (supabase/seed.sql).
 const _alaToo = 'b0000000-0000-4000-8000-000000000001';
@@ -49,7 +49,7 @@ class _Phone {
       _key,
       authOptions: const AuthClientOptions(authFlowType: AuthFlowType.implicit),
     );
-    gateway = SupabaseGateway(client, url: _url, anonKey: _key);
+    gateway = SupabaseGateway(client, url: _url, publishableKey: _key);
     auth = SupabaseAuthRepository(
       gateway: gateway,
       localStorage: LocalStorageService(),

@@ -92,9 +92,10 @@ Text(l10n.failureMessage(error))                                             // 
   (`authRepositoryProvider` лежит в auth_provider.dart):
   `switch (kBackend) { Backend.fake => FakeXxxRepository(…), Backend.supabase => SupabaseXxxRepository(…) }`.
   `kBackend` / `kBackendConfig` — в [config.dart](lib/core/config.dart), из `--dart-define` `BACKEND`,
-  `SUPABASE_URL`, `SUPABASE_ANON_KEY`. Без `BACKEND` debug, profile и тесты — fake, release — `BackendConfigError`
-  и экран `ConfigErrorApp` вместо приложения (демо-release — явный `BACKEND=fake`). `ProviderContainer` создаётся
-  в main.dart без overrides и передаётся в `UncontrolledProviderScope`.
+  `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`. Без `BACKEND` debug, profile и тесты — fake, release —
+  `BackendConfigError` и экран `ConfigErrorApp` вместо приложения (демо-release — явный `BACKEND=fake`).
+  Ключ — только publishable (`sb_publishable_…`): secret (`sb_secret_…`) и старый anon JWT `BackendConfig.parse`
+  отвергает. `ProviderContainer` создаётся в main.dart без overrides и передаётся в `UncontrolledProviderScope`.
 - Сервисы хранилищ создаются только в [storage_providers.dart](lib/core/storage/storage_providers.dart):
   `secureStorageProvider` и `localStorageProvider`. `FakeAuthRepository` получает `SecureStorageService` через
   `secureStorageProvider`. Напрямую `SecureStorageService()` / `LocalStorageService()` не создавать (кроме тестов).

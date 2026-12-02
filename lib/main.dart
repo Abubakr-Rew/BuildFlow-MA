@@ -54,7 +54,7 @@ Future<void> main() async {
   if (config.backend == Backend.supabase) {
     await Supabase.initialize(
       url: config.supabaseUrl,
-      publishableKey: config.supabaseAnonKey,
+      publishableKey: config.supabasePublishableKey,
       authOptions: FlutterAuthClientOptions(
         localStorage: SecureSessionStorage(container.read(secureStorageProvider)),
         // Password sign-in only: no magic links or OAuth codes to catch,

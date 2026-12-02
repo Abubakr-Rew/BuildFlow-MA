@@ -11,6 +11,15 @@
   облачный проект привяжем отдельным шагом перед пилотом.
 - Подтверждение email выключено (`[auth.email] enable_confirmations = false`). **Пересмотреть перед пилотом.**
 - Срок access-токена — 15 минут (`[auth] jwt_expiry = 900`).
+- **Ключи API — только новые** (2026-12-02): в приложении publishable (`sb_publishable_…`, роль `anon` /
+  `authenticated`), в Edge Functions secret (`sb_secret_…`, `service_role`) из `SUPABASE_SECRET_KEYS` — JSON по имени
+  ключа, берётся `default`. Так передаёт и облако, и локальный стек (CLI 2.122 кладёт свои постоянные ключи в те же
+  переменные). Legacy `anon` / `service_role` Supabase выключает (срок не назван: «late 2026» / «early 2027»), код на
+  них не опирается и без нового ключа падает с понятной ошибкой, а не берёт старый.
+- `verify_jwt` у `remove-member` остаётся `true`: так советует документация для функций, которые зовут с JWT
+  пользователя, и проверка принимает токены на асимметричных ключах. Но она пропускает и голый API-ключ, поэтому
+  вызывающего проверяет сама функция (`auth.getUser`); смоук шлёт ей запрос без токена, с publishable-ключом
+  вместо токена и с поддельным токеном — всё 401.
 - В `auth.users` и `auth.sessions` SQL не пишет. Блокировку входа и выход со всех устройств делает Edge Function
   `remove-member` через admin API.
 
@@ -149,7 +158,7 @@ HTTP-статусы 200/201 у RPC не различаются: PostgREST отв
 
 ### Клиент
 Подключён 2026-11-02 (ветка `feat/supabase-client`). Устройство — в CLAUDE.md («Репозитории и DI», «Фото», «Чат»).
-- **Сборка:** `--dart-define` `BACKEND=supabase`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, локально из `env/local.env`
+- **Сборка:** `--dart-define` `BACKEND=supabase`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, локально из `env/local.env`
   (`node tool/local_env.mjs`, файл не в git). Release без `BACKEND` не запускается, а показывает, чего не хватает.
   Телефон по USB видит стек через `adb reverse tcp:54321 tcp:54321`; Android пускает открытый HTTP только на
   `127.0.0.1`, `localhost` и `10.0.2.2`.
@@ -241,8 +250,9 @@ Realtime Broadcast из базы: триггеры вызывают `realtime.se
   - `020_foundation` — регистрация, метаданные (`role` и `company_id` игнорируются), `get_me`, видимость
     без профиля и после удаления;
   - `030_projects` … `070_realtime` — по этапам.
-- **Смоук** (`node supabase/tests/edge/smoke.mjs`, 32 проверки) — то, что SQL не проверит: демо-вход через
-  GoTrue, Edge Functions (`join`: 201/404/409/400/429, подделанный `X-Forwarded-For`; `remove-member`: 204/404/403/400/401,
+- **Смоук** (`node supabase/tests/edge/smoke.mjs`, 34 проверки) — то, что SQL не проверит: демо-вход через
+  GoTrue, Edge Functions (`join`: 201/404/409/400/429, подделанный `X-Forwarded-For`; `remove-member`: 204/404/403/400,
+  401 без токена, с publishable-ключом вместо токена и с поддельным токеном,
   отказ в обновлении сессии и во входе после блокировки), загрузка в Storage и подписанные ссылки, подписка
   на канал Realtime и доставка сообщения. Ждёт `db reset` (демо-данные) и сам создаёт свои данные, поэтому
   запускается сколько угодно раз. Если лимит `join` исчерпан прошлым запуском, ждёт минуту.
@@ -269,5 +279,6 @@ npx supabase@2.122.0 test db    # тесты pgTAP из supabase/tests/database
 node supabase/tests/edge/smoke.mjs   # Edge Functions, Storage, Realtime на запущенном стеке
 npx supabase@2.122.0 stop       # остановить
 ```
-`start` печатает адреса и ключи: API `http://127.0.0.1:54321`, Studio `http://127.0.0.1:54323`.
+`start` печатает адреса и ключи: API `http://127.0.0.1:54321`, Studio `http://127.0.0.1:54323`. Локальные publishable
+и secret ключи постоянные (`sb_publishable_ACJW…`, `sb_secret_N7UND…`), в `status -o json` — `PUBLISHABLE_KEY` и `SECRET_KEY`.
 Новую Edge Function или изменение `config.toml` стек подхватывает только после `stop` и `start`.

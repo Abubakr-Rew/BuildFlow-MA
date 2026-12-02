@@ -123,7 +123,8 @@ Supabase на компьютере, а телефон подключите по 
 `adb reverse` тогда не нужен.
 
 **Режимы сборки** задаются через `--dart-define`: `BACKEND=fake` (демо-данные) или `BACKEND=supabase` с
-`SUPABASE_URL` и `SUPABASE_ANON_KEY`. Без `BACKEND` debug-сборка работает на демо-данных, а release-сборка
+`SUPABASE_URL` и `SUPABASE_PUBLISHABLE_KEY` (publishable-ключ `sb_publishable_…`; secret-ключ и старый anon-ключ
+приложение не примет). Без `BACKEND` debug-сборка работает на демо-данных, а release-сборка
 не запускается и показывает, чего не хватает: release нужно собирать либо с сервером, либо явно с
 `--dart-define=BACKEND=fake` (демо-сборка).
 

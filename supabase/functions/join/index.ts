@@ -7,7 +7,7 @@
 // The code is spent by the registration trigger in the transaction that
 // creates the user: GoTrue checks the email first, so a taken email leaves the
 // code unspent, and a code that doesn't fit rejects the user (supabase-plan.md).
-import { adminClient, anonClient, error, json, readJson } from '../_shared/supabase.ts';
+import { adminClient, appClient, error, json, readJson } from '../_shared/supabase.ts';
 
 function normalizeInviteCode(code: string): string {
   return code.toUpperCase().replace(/[\s-]/g, '');
@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
     return error(500, createError.message);
   }
 
-  const client = anonClient();
+  const client = appClient();
   const { data: signIn, error: signInError } = await client.auth.signInWithPassword({ email, password });
   if (signInError || !signIn.session) return error(500, signInError?.message ?? 'No session');
 
