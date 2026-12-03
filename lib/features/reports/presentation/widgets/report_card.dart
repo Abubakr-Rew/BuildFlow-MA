@@ -4,7 +4,6 @@ import 'package:buildflow/app/theme/app_text_theme.dart';
 import 'package:buildflow/app/theme/app_theme.dart';
 import 'package:buildflow/app/theme/theme_extensions.dart';
 import 'package:buildflow/core/utils/date_formatter.dart';
-import 'package:buildflow/core/widgets/avatar_initials.dart';
 import 'package:buildflow/core/widgets/bf_card.dart';
 import 'package:buildflow/core/widgets/photo_thumbnail.dart';
 import 'package:buildflow/features/auth/presentation/role_label.dart';
@@ -16,8 +15,9 @@ import 'package:go_router/go_router.dart';
 
 /// Report preview card; tapping opens the report detail screen.
 ///
-/// Author (avatar, name, role · time), text and up to three photos;
-/// the third shows «+N» when there are more.
+/// A header (the project, or the author inside a project) with the time on
+/// the right, then the photos — the report is about them — and the text.
+/// The third photo shows «+N» when there are more.
 class ReportCard extends ConsumerWidget {
   const ReportCard({required this.report, this.showProject = true, super.key});
 
@@ -46,71 +46,70 @@ class ReportCard extends ConsumerWidget {
             today: l10n.today,
             yesterday: l10n.yesterday,
           );
+    final secondary = theme.textTheme.bodySmall?.copyWith(
+      color: t.textSecondary,
+    );
 
     return BfCard(
       onTap: () => context.push(Routes.report(report.id)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (showProject) ...[
-            Row(
-              children: [
-                Icon(
-                  Icons.construction_rounded,
-                  size: 16,
-                  color: t.textSecondary,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    report.projectName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: t.textSecondary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppTheme.spacing12),
-          ],
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AvatarInitials(name: report.authorName),
-              const SizedBox(width: AppTheme.spacing12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      report.authorName,
+                      showProject ? report.projectName : report.authorName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    Text(
-                      role == null ? time : '${role.label(l10n)} · $time',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: t.textTertiary,
-                        fontFeatures: AppTextTheme.tabular,
-                      ),
+                    const SizedBox(height: 2),
+                    // Who wrote it: the name in the list, the role inside a
+                    // project, where the name is already the title.
+                    Wrap(
+                      spacing: AppTheme.spacing8,
+                      children: [
+                        if (showProject)
+                          Text(report.authorName, style: secondary),
+                        if (role != null)
+                          Text(
+                            role.label(l10n),
+                            style: secondary?.copyWith(color: t.textTertiary),
+                          ),
+                      ],
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: AppTheme.spacing12),
+              Text(
+                time,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: t.textSecondary,
+                  fontFeatures: AppTextTheme.tabular,
+                ),
+              ),
             ],
-          ),
-          const SizedBox(height: AppTheme.spacing12),
-          Text(
-            report.text,
-            style: theme.textTheme.bodyMedium,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
           ),
           if (report.photos.isNotEmpty) ...[
             const SizedBox(height: AppTheme.spacing12),
             _PhotoStrip(report: report),
+          ],
+          if (report.text.isNotEmpty) ...[
+            const SizedBox(height: AppTheme.spacing12),
+            Text(
+              report.text,
+              style: theme.textTheme.bodyMedium,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
           ],
         ],
       ),

@@ -95,34 +95,41 @@ class _TeamListScreenState extends ConsumerState<TeamListScreen> {
                       );
                     }
 
-                    // Directors first, then foremen, then workers.
-                    final sorted = [...list]
-                      ..sort((a, b) => a.role.index.compareTo(b.role.index));
+                    // Grouped by role under a plain title, directors first:
+                    // the group says the role, so the cards don't repeat it.
+                    final groups = [
+                      (l10n.roleOwner, UserRole.owner),
+                      (l10n.foremen, UserRole.foreman),
+                      (l10n.workers, UserRole.worker),
+                    ];
 
-                    return ListView.separated(
+                    return ListView(
                       padding: const EdgeInsets.fromLTRB(
                         AppTheme.screenPadding,
                         0,
                         AppTheme.screenPadding,
                         96, // keep the last card above the FAB
                       ),
-                      itemCount: sorted.length,
-                      separatorBuilder: (_, __) =>
-                          const SizedBox(height: AppTheme.cardGap),
-                      itemBuilder: (context, index) {
-                        final member = sorted[index];
-                        final canRemove =
-                            !member.role.isOwner &&
-                            member.userId != currentUserId;
-                        return _MemberCard(
-                          member: member,
-                          projectCount: projectCount(member),
-                          isRemoving: _removing.contains(member.id),
-                          onRemove: canRemove
-                              ? () => _confirmRemove(member)
-                              : null,
-                        );
-                      },
+                      children: [
+                        for (final (title, role) in groups)
+                          if (list.any((m) => m.role == role)) ...[
+                            _GroupTitle(title: title),
+                            for (final member
+                                in list.where((m) => m.role == role)) ...[
+                              _MemberCard(
+                                member: member,
+                                projectCount: projectCount(member),
+                                isRemoving: _removing.contains(member.id),
+                                onRemove: !member.role.isOwner &&
+                                        member.userId != currentUserId
+                                    ? () => _confirmRemove(member)
+                                    : null,
+                              ),
+                              const SizedBox(height: AppTheme.spacing8),
+                            ],
+                            const SizedBox(height: AppTheme.spacing16),
+                          ],
+                      ],
                     );
                   },
                 ),
@@ -244,23 +251,17 @@ class _TeamListScreenState extends ConsumerState<TeamListScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: t.muted,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.card_membership_rounded,
-                  size: 32,
-                  color: t.textPrimary,
-                ),
-              ),
-              const SizedBox(height: AppTheme.spacing16),
               Text(
-                '${l10n.inviteCode} · ${role.label(l10n)}',
+                l10n.inviteCode,
                 style: theme.textTheme.titleLarge,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppTheme.spacing4),
+              Text(
+                role.label(l10n),
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: t.textSecondary,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppTheme.spacing8),
@@ -317,6 +318,25 @@ class _TeamListScreenState extends ConsumerState<TeamListScreen> {
   }
 }
 
+class _GroupTitle extends StatelessWidget {
+  const _GroupTitle({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppTheme.spacing8),
+      child: Text(
+        title,
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+      ),
+    );
+  }
+}
+
 class _MemberCard extends StatelessWidget {
   const _MemberCard({
     required this.member,
@@ -348,7 +368,6 @@ class _MemberCard extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            RoleBadge(role: member.role),
             if (isRemoving)
               const SizedBox.square(
                 dimension: AppTheme.minTouchTarget,

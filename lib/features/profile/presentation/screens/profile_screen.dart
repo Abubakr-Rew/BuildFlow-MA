@@ -1,7 +1,6 @@
 import 'package:buildflow/app/l10n/generated/app_localizations.dart';
 import 'package:buildflow/app/theme/app_theme.dart';
 import 'package:buildflow/app/theme/theme_extensions.dart';
-import 'package:buildflow/core/widgets/avatar_initials.dart';
 import 'package:buildflow/core/widgets/bf_button.dart';
 import 'package:buildflow/core/widgets/bf_card.dart';
 import 'package:buildflow/core/widgets/screen_header.dart';
@@ -38,38 +37,24 @@ class ProfileScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  BfCard(
-                    padding: const EdgeInsets.all(AppTheme.spacing16),
-                    child: Row(
-                      children: [
-                        AvatarInitials(name: user?.name ?? '', size: 64),
-                        const SizedBox(width: AppTheme.spacing16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                user?.name ?? '',
-                                style: theme.textTheme.titleMedium,
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                user?.email ?? '',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: t.textSecondary,
-                                ),
-                              ),
-                              if (user != null) ...[
-                                const SizedBox(height: AppTheme.spacing8),
-                                RoleBadge(role: user.role),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
+                  // Who is signed in, as plain text: no avatar card and no
+                  // role pill, the screen has nothing else to compete with.
+                  Text(user?.name ?? '', style: theme.textTheme.titleLarge),
+                  const SizedBox(height: AppTheme.spacing4),
+                  Text(
+                    user?.email ?? '',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: t.textSecondary,
                     ),
                   ),
-                  const SizedBox(height: AppTheme.cardGap),
+                  if (user != null)
+                    Text(
+                      user.role.label(l10n),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: t.textTertiary,
+                      ),
+                    ),
+                  const SizedBox(height: AppTheme.spacing24),
                   BfCard(
                     padding: EdgeInsets.zero,
                     // Shows the theme on screen, which by default follows

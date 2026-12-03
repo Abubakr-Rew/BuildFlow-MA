@@ -71,7 +71,6 @@ class ReportListScreen extends ConsumerWidget {
                               const SizedBox(height: AppTheme.spacing16),
                             Padding(
                               padding: const EdgeInsets.only(
-                                left: 4,
                                 bottom: AppTheme.spacing8,
                               ),
                               child: Text(
@@ -80,10 +79,9 @@ class ReportListScreen extends ConsumerWidget {
                                   today: l10n.today,
                                   yesterday: l10n.yesterday,
                                 ),
-                                style: Theme.of(context).textTheme.labelMedium
-                                    ?.copyWith(
-                                      color: context.bfTheme.textSecondary,
-                                    ),
+                                // The day is the structure of the list.
+                                style: Theme.of(context).textTheme.titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w700),
                               ),
                             ),
                             ...day.reports.map(

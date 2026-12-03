@@ -266,7 +266,9 @@ class _ChatRow extends StatelessWidget {
                           yesterday: l10n.yesterday,
                         ),
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: unread ? t.accentText : t.textTertiary,
+                          // The orange badge marks unread; the time stays
+                          // neutral.
+                          color: unread ? t.textPrimary : t.textTertiary,
                           fontWeight: unread ? FontWeight.w700 : null,
                           fontFeatures: AppTextTheme.tabular,
                         ),
