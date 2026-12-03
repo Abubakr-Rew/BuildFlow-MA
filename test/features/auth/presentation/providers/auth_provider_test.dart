@@ -67,8 +67,18 @@ class _StubAuthRepository implements AuthRepository {
   @override
   Future<Result<User>> restoreSession() => _respond();
 
+  /// The server's part of logout: it waits for [logoutGate] and then
+  /// answers [logoutResult]; [loggedOutLocally] is set before any await.
+  Completer<void>? logoutGate;
+  Result<void> logoutResult = const Success(null);
+  bool loggedOutLocally = false;
+
   @override
-  Future<Result<void>> logout() async => const Success(null);
+  Future<Result<void>> logout() async {
+    loggedOutLocally = true;
+    await logoutGate?.future;
+    return logoutResult;
+  }
 }
 
 void main() {
@@ -191,6 +201,40 @@ void main() {
       await notifier().logout();
       expect(state().status, AuthStatus.unauthenticated);
       expect(state().user, isNull);
+    });
+
+    test('logout signs out at once, before the server answers', () async {
+      await notifier().login(email: 'a@b.kg', password: '123456');
+      repo.logoutGate = Completer<void>();
+      final done = notifier().logout();
+      // No await: the local session and the state are gone already.
+      expect(repo.loggedOutLocally, isTrue);
+      expect(state().status, AuthStatus.unauthenticated);
+      expect(state().user, isNull);
+      expect(container.read(currentUserProvider), isNull);
+      repo.logoutGate!.complete();
+      await done;
+      expect(state().status, AuthStatus.unauthenticated);
+    });
+
+    test('a failed logout request still leaves the user signed out', () async {
+      await notifier().login(email: 'a@b.kg', password: '123456');
+      repo.logoutResult = const Err(Failure(FailureCode.network));
+      await notifier().logout();
+      expect(state().status, AuthStatus.unauthenticated);
+      expect(state().failure, isNull);
+    });
+
+    test('a late logout answer leaves a sign-in made meanwhile', () async {
+      await notifier().login(email: 'a@b.kg', password: '123456');
+      repo.logoutGate = Completer<void>();
+      final done = notifier().logout();
+      await notifier().login(email: 'a@b.kg', password: '123456');
+      expect(state().user, _user);
+      repo.logoutGate!.complete();
+      await done;
+      expect(state().status, AuthStatus.authenticated);
+      expect(state().user, _user);
     });
 
     test('a session that ends on its own signs out with the reason', () async {

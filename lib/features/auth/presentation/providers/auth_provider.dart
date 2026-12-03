@@ -190,10 +190,16 @@ class AuthNotifier extends Notifier<AuthState> {
   /// leaves the realtime channel.
   void _forgetFiles() => unawaited(ref.read(remoteFilesProvider).clear());
 
+  /// Signs out at once: the repository drops the local session as it
+  /// starts, and the state follows in the same frame, so the router shows
+  /// the login screen without a frame of the app signed out. The server's
+  /// part runs on (up to `SupabaseGateway.signOutTimeout`); a network error
+  /// there doesn't keep the user in.
   Future<void> logout() async {
-    await _repo.logout();
+    final done = _repo.logout();
     _forgetFiles();
     state = const AuthState(status: AuthStatus.unauthenticated);
+    await done;
   }
 }
 

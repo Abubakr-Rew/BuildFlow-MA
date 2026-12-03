@@ -73,13 +73,19 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: Routes.splash,
     refreshListenable: authChanges,
     routes: [
+      // The splash and the login screen take over the whole app (start,
+      // logout, a session that ended), so they appear in one frame: a fade
+      // would show the screen being left, already without its user,
+      // through the incoming one.
       GoRoute(
         path: Routes.splash,
-        builder: (_, __) => const SplashScreen(),
+        pageBuilder: (_, state) =>
+            NoTransitionPage(key: state.pageKey, child: const SplashScreen()),
       ),
       GoRoute(
         path: Routes.login,
-        builder: (_, __) => const LoginScreen(),
+        pageBuilder: (_, state) =>
+            NoTransitionPage(key: state.pageKey, child: const LoginScreen()),
       ),
       GoRoute(
         path: Routes.register,

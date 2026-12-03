@@ -237,6 +237,8 @@ class ChatThreadNotifier
     _loadingOlder = false;
     _lastMarked = null;
     _disposed = false;
+    // Signed out (the screen is on its way out): no messages to watch.
+    if (_userId == null) return Future.value(_compose());
 
     final first = Completer<ChatThread>();
     final subscription = _repo.watchMessages(chatId).listen(

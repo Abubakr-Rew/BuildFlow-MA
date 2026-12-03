@@ -17,19 +17,25 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide Headers;
 /// [sessionEnded], as does Auth when it can't refresh the session any more
 /// (refresh token revoked, user banned). `AuthNotifier` listens and the
 /// router takes the user to the login screen.
+///
+/// Only the session a request went out with can end that way: after a
+/// logout and another sign-in, a late answer for the old session leaves the
+/// new one alone.
 class SupabaseGateway {
   SupabaseGateway(
     this.client, {
     required this.url,
     required this.publishableKey,
     Dio? dio,
+    this.signOutTimeout = const Duration(seconds: 10),
   }) : _dio = dio ?? Dio() {
     _auth = client.auth.onAuthStateChange.listen(
       (state) {
+        // A sign-out of ours is userInitiated; these are Auth's own.
         final involuntary = state.event == AuthChangeEvent.signedOut &&
             (state.signOutReason == SignOutReason.sessionExpired ||
                 state.signOutReason == SignOutReason.sessionMissing);
-        if (involuntary && !_signingOut) {
+        if (involuntary) {
           _ended.add(
             const Failure(
               FailureCode.sessionExpired,
@@ -50,10 +56,12 @@ class SupabaseGateway {
   final String url;
   final String publishableKey;
 
+  /// How long [signOut] waits for the server to revoke the session.
+  final Duration signOutTimeout;
+
   final Dio _dio;
   late final StreamSubscription<AuthState> _auth;
   final _ended = StreamController<Failure>.broadcast();
-  bool _signingOut = false;
 
   /// Fires when the session ended without the user signing out, with why.
   Stream<Failure> get sessionEnded => _ended.stream;
@@ -94,13 +102,14 @@ class SupabaseGateway {
       );
 
   /// Runs [request], turning any error into a [Failure]. A data call
-  /// without a session fails right away; one that finds the session over
-  /// ends it (see the class doc).
+  /// without a session fails right away; one that finds its session over
+  /// ends it, if that session is still this device's (see the class doc).
   Future<Result<T>> run<T>(
     Future<T> Function() request, {
     SupabaseCall call = SupabaseCall.data,
   }) async {
-    if (call == SupabaseCall.data && client.auth.currentSession == null) {
+    final token = client.auth.currentSession?.accessToken;
+    if (call == SupabaseCall.data && token == null) {
       return const Err(
         Failure(FailureCode.sessionExpired, message: 'Not signed in'),
       );
@@ -109,7 +118,11 @@ class SupabaseGateway {
       return Success(await request());
     } on Object catch (e, stackTrace) {
       final failure = failureFromSupabase(e, stackTrace: stackTrace, call: call);
-      if (call == SupabaseCall.data && endsSession(failure)) {
+      // A token refreshed meanwhile also counts as another session: the
+      // next request, with the new token, tells whether it is over too.
+      final stillCurrent = token != null &&
+          token == client.auth.currentSession?.accessToken;
+      if (call == SupabaseCall.data && endsSession(failure) && stillCurrent) {
         await endSession(failure);
       }
       return Err(failure);
@@ -119,21 +132,23 @@ class SupabaseGateway {
   /// Ends the session on this device because of [failure] and says so on
   /// [sessionEnded].
   Future<void> endSession(Failure failure) async {
-    if (_signingOut) return;
     _ended.add(failure);
     await signOut();
   }
 
-  /// Signs out on this device; [sessionEnded] stays quiet. Offline, the
-  /// local session goes anyway.
+  /// Signs out on this device; [sessionEnded] stays quiet.
+  ///
+  /// The local session is gone once this is called: Auth removes it and
+  /// reports `signedOut` (Realtime falls back to the publishable key)
+  /// before it asks the server to revoke the session. That request may take
+  /// a while on a mobile network; it is awaited for at most
+  /// [signOutTimeout], and its late answer or failure changes nothing here,
+  /// so a sign-in that came in the meantime keeps its session.
   Future<void> signOut() async {
-    _signingOut = true;
     try {
-      await client.auth.signOut();
+      await client.auth.signOut().timeout(signOutTimeout);
     } on Object catch (e) {
       debugPrint('Sign-out request failed: $e');
-    } finally {
-      _signingOut = false;
     }
   }
 

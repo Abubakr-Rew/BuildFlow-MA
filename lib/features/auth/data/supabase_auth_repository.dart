@@ -132,8 +132,12 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<Result<void>> logout() async {
-    await gateway.signOut();
+    // signOut drops the local session at once and then waits for the
+    // server; the profile goes now too, before a next sign-in could cache
+    // its own.
+    final signingOut = gateway.signOut();
     await _forget();
+    await signingOut;
     return const Success(null);
   }
 

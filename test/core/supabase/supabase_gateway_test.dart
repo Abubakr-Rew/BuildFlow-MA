@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:buildflow/core/error/failures.dart';
@@ -48,6 +49,89 @@ void main() {
     await pumpEventQueue();
     expect(ended.map((f) => f.code), [FailureCode.sessionExpired]);
     expect(supabase.client.auth.currentSession, isNull);
+  });
+
+  group('sign-out', () {
+    test('drops the local session at once, before the server answers',
+        () async {
+      await supabase.signIn('u1');
+      final answer = Completer<FakeReply>();
+      supabase.on('POST', '/auth/v1/logout', (_) => answer.future);
+
+      final done = supabase.gateway.signOut();
+
+      expect(supabase.client.auth.currentSession, isNull);
+      answer.complete(const FakeReply(204));
+      await done;
+      expect(supabase.requestsTo('/auth/v1/logout'), hasLength(1));
+    });
+
+    test('a hanging logout request is given up after the timeout', () async {
+      await supabase.dispose();
+      supabase = FakeSupabase(signOutTimeout: const Duration(milliseconds: 50));
+      await supabase.signIn('u1');
+      final answer = Completer<FakeReply>();
+      supabase.on('POST', '/auth/v1/logout', (_) => answer.future);
+
+      await supabase.gateway.signOut(); // returns: no hang
+
+      expect(supabase.client.auth.currentSession, isNull);
+      answer.complete(const FakeReply(204)); // late, harmless
+      await pumpEventQueue();
+    });
+
+    for (final late in [
+      ('answer', const FakeReply(204)),
+      ('error', FakeReply.auth(500, 'unexpected_failure')),
+    ]) {
+      test('a late logout ${late.$1} leaves the session signed in meanwhile',
+          () async {
+        await supabase.signIn('u1');
+        final answer = Completer<FakeReply>();
+        supabase
+          ..on('POST', '/auth/v1/logout', (_) => answer.future)
+          ..rpc('get_me', {'ok': true});
+        final ended = <Failure>[];
+        supabase.gateway.sessionEnded.listen(ended.add);
+
+        final done = supabase.gateway.signOut();
+        await supabase.signIn('u1', sessionId: 's2');
+        final newToken = supabase.client.auth.currentSession!.accessToken;
+        answer.complete(late.$2);
+        await done;
+        await pumpEventQueue();
+
+        expect(supabase.client.auth.currentSession?.accessToken, newToken);
+        expect(
+          (await supabase.gateway.rpc('get_me', (j) => j)).isSuccess,
+          isTrue,
+        );
+        expect(ended, isEmpty);
+      });
+    }
+
+    test('the old session ending late does not end the new one', () async {
+      // A request of the old session comes back with account_removed after
+      // the user signed out and in again (the same person, another session).
+      await supabase.signIn('u1');
+      final answer = Completer<FakeReply>();
+      supabase
+        ..on('POST', '/rest/v1/rpc/get_projects', (_) => answer.future)
+        ..on('POST', '/auth/v1/logout', (_) => const FakeReply(204));
+      final ended = <Failure>[];
+      supabase.gateway.sessionEnded.listen(ended.add);
+
+      final old = supabase.gateway.rpc('get_projects', (j) => j);
+      await supabase.gateway.signOut();
+      await supabase.signIn('u1', sessionId: 's2');
+      answer.complete(FakeReply.fail(403, 'account_removed'));
+
+      expect((await old).failure.code, FailureCode.sessionExpired);
+      await pumpEventQueue();
+      expect(ended, isEmpty);
+      expect(supabase.client.auth.currentSession, isNotNull);
+      expect(supabase.requestsTo('/auth/v1/logout'), hasLength(1));
+    });
   });
 
   test('an ordinary 403 keeps the session', () async {

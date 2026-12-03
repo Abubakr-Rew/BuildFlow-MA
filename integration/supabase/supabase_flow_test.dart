@@ -30,6 +30,7 @@ import 'package:buildflow/features/projects/domain/entities/project_changes.dart
 import 'package:buildflow/features/reports/data/supabase_report_repository.dart';
 import 'package:buildflow/features/team/data/supabase_team_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -349,6 +350,69 @@ void main() {
           .code,
       FailureCode.invalidInviteCode,
     );
+  });
+
+  test('a late logout of an old session leaves the new session and its '
+      'channel working', () async {
+    // The app signs out locally at once and tells the server afterwards;
+    // here that request reaches the server only after the next sign-in.
+    final foreman = phone();
+    await foreman.auth.login(email: 'foreman1@buildflow.kg', password: '123456');
+    final old = foreman.client.auth.currentSession!;
+    final me = (await foreman.auth.login(
+      email: 'foreman1@buildflow.kg',
+      password: '123456',
+    ))
+        .value;
+    expect(foreman.client.auth.currentSession!.accessToken, isNot(old.accessToken));
+
+    final late = await http.post(
+      Uri.parse('$_url/auth/v1/logout?scope=local'),
+      headers: {'apikey': _key, 'Authorization': 'Bearer ${old.accessToken}'},
+    );
+    expect(late.statusCode, 204);
+    // The old session is gone on the server: its refresh token is refused.
+    final oldRefresh = await http.post(
+      Uri.parse('$_url/auth/v1/token?grant_type=refresh_token'),
+      headers: {'apikey': _key, 'Content-Type': 'application/json'},
+      body: '{"refresh_token":"${old.refreshToken}"}',
+    );
+    expect(oldRefresh.statusCode, greaterThanOrEqualTo(400));
+
+    // The new one is not: data, a refresh, then its Realtime channel.
+    expect((await foreman.projects.getProjects()).isSuccess, isTrue);
+    expect((await foreman.client.auth.refreshSession()).session, isNotNull);
+    expect((await foreman.projects.getProjects()).isSuccess, isTrue);
+    final foremanChat = await foreman.chat(me.id);
+
+    final director = phone();
+    final owner = (await director.auth.login(
+      email: 'owner@buildflow.kg',
+      password: '123456',
+    ))
+        .value;
+    final ownerChat = await director.chat(owner.id);
+    final chats = await foremanChat
+        .watchChats()
+        .firstWhere((list) => list.any((c) => c.projectId == _alaToo))
+        .timeout(_wait);
+    final chatId = chats.firstWhere((c) => c.projectId == _alaToo).id;
+    final foremanSees = foremanChat.watchMessages(chatId).asBroadcastStream();
+    await foremanSees.first.timeout(_wait);
+    final arriving = _messagesWhere(
+      foremanSees,
+      (list) => list.any((m) => m.text == 'После выхода $stamp'),
+    );
+    expect(
+      (await ownerChat.send(
+        chatId,
+        clientId: '20000000-0000-4000-8000-${stamp.toString().padLeft(12, '0').substring(0, 12)}',
+        text: 'После выхода $stamp',
+      ))
+          .isSuccess,
+      isTrue,
+    );
+    await arriving;
   });
 
   test('a session survives a restart: a new client recovers it', () async {

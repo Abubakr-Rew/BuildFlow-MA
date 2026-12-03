@@ -33,6 +33,12 @@ abstract class AuthRepository {
   Future<Result<User>> restoreSession();
 
   /// Clear the current session.
+  ///
+  /// The user is signed out on this device by the time the call returns
+  /// control the first time (before its first `await`): `AuthNotifier`
+  /// switches to the login screen then, without waiting for the server.
+  /// Whatever the server's part does afterwards, however late, must not
+  /// touch a session signed in meanwhile.
   Future<Result<void>> logout();
 
   /// Fires when the session ends without [logout]: it can no longer be
