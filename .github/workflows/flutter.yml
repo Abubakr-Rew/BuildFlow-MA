@@ -1,0 +1,31 @@
+name: Flutter
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+concurrency:
+  group: flutter-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter --version
+      - run: flutter pub get
+      - name: Generated l10n is up to date
+        run: |
+          flutter gen-l10n
+          git diff --exit-code -- lib/app/l10n/generated
+      - run: flutter analyze
+      - run: flutter test
