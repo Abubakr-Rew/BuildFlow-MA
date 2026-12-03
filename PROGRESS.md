@@ -7,7 +7,7 @@
 flutter pub get
 flutter run          # на подключённом Xiaomi, демо-данные
 flutter analyze      # цель: "No issues found!"
-flutter test         # 647 тестов
+flutter test         # 670 тестов
 ```
 
 С сервером на компьютере (Supabase, телефон по USB) — README, «Запуск с сервером на компьютере»:
@@ -42,6 +42,16 @@ flutter test         # 647 тестов
 - пуши;
 - сжатие фото на iOS: нужна такая же реализация `PhotoCompressor` на Swift (сейчас только Kotlin);
 - черновики отчётов (UI нет).
+
+## Сделано 2026-12-04 — сброс пароля по коду из письма (этап B)
+Ветка `feat/password-reset` (от `feat/closed-signup`).
+- `52d69d9` feat(auth): password reset with a code from the email. «Забыли пароль?» → email → код и новый пароль →
+  вход. `FailureCode.invalidResetCode` (`otp_expired`), шаблон письма `supabase/templates/recovery.html`, повторный код
+  раз в минуту, код 6–8 цифр, Fake — `123456`.
+- Проверено на локальном стеке: интеграционный тест берёт код из Mailpit (неверный код, сброс, повтор того же кода,
+  старый пароль не подходит, новый подходит), `flutter test` 670, интеграционный 5, pgTAP 227, смоук 37.
+- **Не сделано (по условию задачи):** Gmail SMTP, шаблон и длина кода в облаке — инструкция в supabase-plan.md,
+  «Ждёт в облаке: сброс пароля». Release на телефоне не проверялся: в облаке письма пока не уходят.
 
 ## Сделано 2026-12-04 — закрытая регистрация (этап A)
 Ветка `feat/closed-signup`, план — раздел ниже.
