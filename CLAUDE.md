@@ -304,7 +304,10 @@ UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_l
   Обложка шапки объекта — `projectCoverProvider` (последнее фото последнего отчёта с фото); без фото шапка
   180 px на графите, с фото 250 px под затемнением `BuildFlowThemeExtension.coverScrimOpacity`.
   Сводка дня на экране объектов (`daySummaryProvider`, `todayReportTimeProvider`) лежит в report_provider.dart
-  и считается по видимым объектам. Пока отчёты не загрузились, сводка в состоянии loading: иначе все объекты
+  и считается по видимым объектам. На экране это одна строка без карточки: «Отчётов сдано: 1/4» и под ней
+  «Нет отчёта за сегодня: …» с названиями активных объектов без отчёта. Карточка объекта: миниатюра обложки
+  (`projectCoverProvider`), название и адрес, бейдж статуса только у «На паузе» и «Сдан», готовность, команда
+  и одна строка об отчёте за сегодня (время или «Нет отчёта за сегодня»). Пока отчёты не загрузились, сводка в состоянии loading: иначе все объекты
   на мгновение выглядели бы «без отчёта».
 - `Project.progress` — готовность 0–100. Меняет только директор из меню «ещё» на карточке объекта (шаг 5 %,
   `ProjectsNotifier.setProgress`). Смена статуса и готовности блокирует друг друга и редактор состава.
@@ -360,7 +363,8 @@ UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_l
   - Legacy `StateProvider` / `StateNotifierProvider` не использовать.
 - Экраны: `ConsumerWidget`; если есть форма или контроллеры — `ConsumerStatefulWidget`. Каркас зависит от места:
   - вкладка нижней навигации (объекты, команда, чаты, отчёты, профиль): `Scaffold` без AppBar,
-    `SafeArea(bottom: false)` → `ScreenHeader(title: l10n.…)` (крупный заголовок 30/w800, над ним можно `overline`);
+    `SafeArea(bottom: false)` → `ScreenHeader(title: l10n.…)` (крупный заголовок 30/w700, над ним можно `overline`;
+    на объектах это дата `DateFormatter.weekdayDayMonth`, приветствий нет);
   - экран поверх навигации (детали отчёта, состояния загрузки и ошибки объекта): `Scaffold` + `AppBar(title: Text(l10n.…))`;
     у чата в `title` аватар, название и подпись («3 участника» / роль собеседника);
   - свои шапки только у карточки объекта (графитовая, 250px) и у нового отчёта (крестик, если экран открыт поверх).
@@ -432,8 +436,10 @@ UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_l
   прогресса, чипы, поля ввода);
 - текст: `textPrimary`, `textSecondary`, `textTertiary` (время, подписи);
 - акцент: `accent` + `onAccent` (текст **на** оранжевом всегда тёмный, белый не проходит контраст), `accentText` (оранжевый
-  как цвет текста или ссылки). Оранжевый — **только** для главного действия: основная кнопка, активная вкладка, FAB,
-  бейджи непрочитанного, прогресс. Удаление и прочие разрушительные действия — `danger`, не акцент;
+  как цвет текста или ссылки). Оранжевый — **только** для главного действия: основная кнопка, FAB, кнопка «Отчёт»
+  в навигации прораба, бейджи непрочитанного. Активная вкладка навигации и выбранный таб — `chipSelected` /
+  `textPrimary`, готовность (`BfProgressBar`) — `textPrimary`: это информация, а не действие. Удаление и прочие
+  разрушительные действия — `danger`, не акцент;
 - графит: `graphite`, `onGraphite`, `onGraphiteSecondary` (сводка дня, вторичная кнопка, шапка объекта);
 - «выбрано» и «моё» — свои смысловые токены, не `graphite`: `chipSelected` / `onChipSelected` (выбранный `BfChip`)
   и `bubbleOwn` / `onBubbleOwn` / `onBubbleOwnSecondary` (свой пузырь в чате, время и галочки). В светлой теме это
@@ -447,14 +453,15 @@ UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_l
 `surfaceContainer*` = card / muted), так что диалоги, меню и снэкбары Material уже в стиле.
 Новую пару «текст/фон» добавлять в `contrast_test.dart`: в обеих темах нужен контраст ≥ 4.5.
 
-**Формы:** радиусы — константы `BuildFlowThemeExtension.cardRadius` (20), `buttonRadius` (16), `inputRadius` (14),
-`iconButtonRadius` (14), `photoRadius` (12), чипы и бейджи — `StadiumBorder`. Карточки плоские: рамка 1px, без тени.
-Тень только у FAB.
+**Формы:** радиусы — константы `BuildFlowThemeExtension.cardRadius` (14), `buttonRadius` (12), `inputRadius` (12),
+`iconButtonRadius` (12), `photoRadius` (8), `bottomSheetRadius` (20), чипы и бейджи — `StadiumBorder`. Карточки плоские:
+рамка 1px, без тени. Тень только у FAB. Иконки Material — вариант `_rounded`, если он есть (контурные `_outlined`
+остаются для невыбранных вкладок и пустых состояний).
 
-**Типографика** ([app_text_theme.dart](lib/app/theme/app_text_theme.dart)): `headlineLarge` 30/w800 — заголовок экрана,
-`headlineMedium` 26/w800 — шапка объекта и крупные цифры, `titleLarge` 20/w700 — AppBar, шиты, диалоги,
-`titleMedium` 17/w700 — заголовок карточки, `bodyMedium/Large` 15, `bodySmall` 13 — подписи,
-`AppTextTheme.button` 17/w800 — кнопки. Цифры (счётчики, время, проценты) — `fontFeatures: AppTextTheme.tabular`.
+**Типографика** ([app_text_theme.dart](lib/app/theme/app_text_theme.dart)): самое жирное начертание — w700, w800
+не используется. `headlineLarge` 30/w700 — заголовок экрана, `headlineMedium` 26/w700 — шапка объекта и крупные цифры,
+`titleLarge` 20/w700 — AppBar, шиты, диалоги, `titleMedium` 17/w700 — заголовок карточки, `bodyMedium/Large` 15,
+`bodySmall` 13 — подписи, `AppTextTheme.button` 17/w700 — кнопки. Цифры (счётчики, время, проценты) — `fontFeatures: AppTextTheme.tabular`.
 
 **Компоненты в `lib/core/widgets/`** — использовать вместо своих стилей:
 - `BfButton` — во всю ширину, 56: `primary` (акцент, одна на экран, обычно закреплена внизу), `secondary` (графит),
@@ -468,7 +475,7 @@ UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_l
 - `AvatarInitials(name)` — инициалы (1–2 буквы, `initialsOf()`) на пастельном фоне; `AvatarStack(names)` — стопкой с «+N»:
   до 4 аватаров по 32 px, перекрытие 20 %, обводка цветом `card`.
 - `BfChip` — фильтры и быстрые шаблоны; `selected` — `chipSelected` (в светлой теме графит с белым текстом). Видимая высота 36, нажимаемая 48.
-- `BfProgressBar(percent)` — акцентная полоса на треке `muted`.
+- `BfProgressBar(percent)` — полоса `textPrimary` высотой 6 на треке `muted`.
 - `ScreenHeader(title, overline, actions)` — шапка вкладки.
 - `BfBottomNav` / `BfNavItem` — нижняя навигация (`_RoleShell` в router.dart). `badgeCount` — бейдж непрочитанного,
   `prominent` — акцентная кнопка главного действия роли (у прораба «Отчёт»).
@@ -583,6 +590,9 @@ Android-сборка: свой ID, название, значок, release-по�
 Подробности и этапы — в [PROGRESS.md](PROGRESS.md); он отстаёт от кода, сверяйся с кодом.
 
 ## Правила работы
+- CI (`.github/workflows/flutter.yml`, Flutter 3.47.5) на каждом PR проверяет, что `lib/app/l10n/generated` совпадает
+  с `flutter gen-l10n`, и запускает `flutter analyze` и `flutter test`. Новый Flutter (3.50+) помечает
+  `package:flutter/material.dart` устаревшим: версию в CI менять вместе с переходом на material_ui.
 - После изменений запускать `flutter analyze` и `flutter test`. Не завершать задачу с ошибками анализатора
   или упавшими тестами.
 - После изменений в `supabase/` — `npx supabase@2.122.0 db reset`, `test db` и `node supabase/tests/edge/smoke.mjs`
