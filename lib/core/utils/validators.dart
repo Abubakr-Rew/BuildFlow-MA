@@ -13,6 +13,15 @@ abstract final class Validators {
     return null;
   }
 
+  /// The password reset code from the email: 6–8 digits (the local stack
+  /// sends 6, the hosted project's default is 8); spaces are ignored.
+  static String? resetCode(String? value, {required String requiredMsg, required String invalidMsg}) {
+    final code = (value ?? '').replaceAll(RegExp(r'\s'), '');
+    if (code.isEmpty) return requiredMsg;
+    if (!RegExp(r'^\d{6,8}$').hasMatch(code)) return invalidMsg;
+    return null;
+  }
+
   static String? required(String? value, {required String message}) {
     if (value == null || value.trim().isEmpty) return message;
     return null;

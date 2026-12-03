@@ -110,6 +110,94 @@ void main() {
     });
   });
 
+  group('password reset', () {
+    test('asks Auth to email the recovery code', () async {
+      supabase.on('POST', '/auth/v1/recover', (_) => const FakeReply(200, {}));
+
+      final result = await repo.requestPasswordReset(' Owner@BuildFlow.kg ');
+
+      expect(result.isSuccess, isTrue);
+      expect(
+        supabase.requestsTo('/auth/v1/recover').single.json['email'],
+        'owner@buildflow.kg',
+      );
+    });
+
+    test('the code buys a session, the new password is set, then the profile',
+        () async {
+      supabase
+        ..on('POST', '/auth/v1/verify', (_) => session())
+        ..on(
+          'PUT',
+          '/auth/v1/user',
+          // GoTrue answers with the user.
+          (_) => FakeReply(
+            200,
+            FakeSupabase.sessionJson(_userId, email: _owner.email)['user'],
+          ),
+        )
+        ..rpc('get_me', _me);
+
+      final result = await repo.resetPassword(
+        email: 'owner@buildflow.kg',
+        code: ' 123 456 ',
+        newPassword: 'newpass789',
+      );
+
+      expect(result.value, _owner);
+      expect(repo.currentUser, _owner);
+      final verify = supabase.requestsTo('/auth/v1/verify').single.json;
+      expect(verify['type'], 'recovery');
+      expect(verify['email'], 'owner@buildflow.kg');
+      expect(verify['token'], '123456');
+      expect(
+        supabase.requestsTo('/auth/v1/user').single.json['password'],
+        'newpass789',
+      );
+      expect(supabase.client.auth.currentSession, isNotNull);
+    });
+
+    test('a wrong or used code is invalidResetCode, nothing else is sent',
+        () async {
+      supabase.on(
+        'POST',
+        '/auth/v1/verify',
+        (_) => FakeReply.auth(403, 'otp_expired'),
+      );
+
+      final result = await repo.resetPassword(
+        email: 'owner@buildflow.kg',
+        code: '000000',
+        newPassword: 'newpass789',
+      );
+
+      expect(result.failure.code, FailureCode.invalidResetCode);
+      expect(supabase.requestsTo('/auth/v1/user'), isEmpty);
+      expect(supabase.client.auth.currentSession, isNull);
+    });
+
+    test('a refused password leaves no half sign-in', () async {
+      supabase
+        ..on('POST', '/auth/v1/verify', (_) => session())
+        ..on(
+          'PUT',
+          '/auth/v1/user',
+          (_) => FakeReply.auth(422, 'same_password'),
+        );
+
+      final result = await repo.resetPassword(
+        email: 'owner@buildflow.kg',
+        code: '123456',
+        newPassword: '123456',
+      );
+
+      expect(result.failure.code, FailureCode.validation);
+      expect(supabase.client.auth.currentSession, isNull);
+      expect(repo.currentUser, isNull);
+      expect(supabase.rpcCalls('get_me'), isEmpty);
+    });
+  });
+
   group('join', () {
     test('joins through the Edge Function and takes over its session',
         () async {

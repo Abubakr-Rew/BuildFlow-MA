@@ -80,6 +80,7 @@ void main() {
     expect(find.text('Создать аккаунт'), findsNothing);
     expect(find.text('Нет аккаунта?'), findsNothing);
     expect(find.text(l10n.haveInviteCode), findsOneWidget);
+    expect(find.text(l10n.forgotPassword), findsOneWidget);
   });
 
   testWidgets('with Supabase the usual sign-in still works', (tester) async {

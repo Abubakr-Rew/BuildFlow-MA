@@ -11,6 +11,19 @@ abstract class AuthRepository {
     required String password,
   });
 
+  /// Emails a code for a new password to [email]. Succeeds for an unknown
+  /// email too: the answer must not tell who has an account.
+  Future<Result<void>> requestPasswordReset(String email);
+
+  /// Sets [newPassword] with the [code] from that email and signs in. A
+  /// wrong, used or expired code is `invalidResetCode`; a password the
+  /// server refuses is `validation`, and the code is spent then.
+  Future<Result<User>> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  });
+
   /// Register a member with an invite code. The role and company come from
   /// the code; an unknown, used or expired code is `invalidInviteCode`,
   /// a registered email is `emailTaken` (the code stays valid then).

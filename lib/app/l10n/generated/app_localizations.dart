@@ -172,6 +172,96 @@ abstract class AppLocalizations {
   /// **'Присоединиться'**
   String get joinButton;
 
+  /// Login screen link to the password reset
+  ///
+  /// In ru, this message translates to:
+  /// **'Забыли пароль?'**
+  String get forgotPassword;
+
+  /// Password reset screen title
+  ///
+  /// In ru, this message translates to:
+  /// **'Новый пароль'**
+  String get resetTitle;
+
+  /// Password reset screen subtitle
+  ///
+  /// In ru, this message translates to:
+  /// **'Пришлём на почту код, с ним вы зададите новый пароль'**
+  String get resetSubtitle;
+
+  /// Password reset: email the code
+  ///
+  /// In ru, this message translates to:
+  /// **'Получить код'**
+  String get sendResetCode;
+
+  /// Password reset: the code was emailed
+  ///
+  /// In ru, this message translates to:
+  /// **'Код отправлен на {email}. Если письма нет, проверьте «Спам»'**
+  String resetCodeSent(String email);
+
+  /// Password reset: code field label
+  ///
+  /// In ru, this message translates to:
+  /// **'Код из письма'**
+  String get resetCode;
+
+  /// Password reset: code field hint
+  ///
+  /// In ru, this message translates to:
+  /// **'6–8 цифр'**
+  String get resetCodeHint;
+
+  /// Validation: reset code is empty
+  ///
+  /// In ru, this message translates to:
+  /// **'Введите код из письма'**
+  String get validationResetCodeRequired;
+
+  /// Validation: reset code is not 6–8 digits
+  ///
+  /// In ru, this message translates to:
+  /// **'Код — это 6–8 цифр из письма'**
+  String get validationResetCodeInvalid;
+
+  /// Password reset: new password field label
+  ///
+  /// In ru, this message translates to:
+  /// **'Новый пароль'**
+  String get newPassword;
+
+  /// Password reset: set the new password and sign in
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить и войти'**
+  String get savePasswordButton;
+
+  /// Password reset: email a new code
+  ///
+  /// In ru, this message translates to:
+  /// **'Отправить код ещё раз'**
+  String get resendResetCode;
+
+  /// Password reset: a new code can be asked for in a few seconds
+  ///
+  /// In ru, this message translates to:
+  /// **'Отправить ещё раз через {seconds} с'**
+  String resendResetCodeIn(int seconds);
+
+  /// Password reset: go back to the email step
+  ///
+  /// In ru, this message translates to:
+  /// **'Другой email'**
+  String get changeEmail;
+
+  /// Link back to the login screen
+  ///
+  /// In ru, this message translates to:
+  /// **'Вернуться ко входу'**
+  String get backToLogin;
+
   /// Validation: invite code is empty
   ///
   /// In ru, this message translates to:
@@ -771,6 +861,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Код приглашения неверный, уже использован или истёк'**
   String get errorInvalidInviteCode;
+
+  /// FailureCode.invalidResetCode: wrong, used or expired password reset code
+  ///
+  /// In ru, this message translates to:
+  /// **'Код неверный или устарел. Запросите новый'**
+  String get errorInvalidResetCode;
 
   /// FailureCode.sessionExpired: the user must log in again
   ///

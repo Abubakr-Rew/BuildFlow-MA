@@ -139,6 +139,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         shortMsg: l10n.validationPasswordShort,
                       ),
                     ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => context.go(Routes.resetPassword),
+                        child: Text(l10n.forgotPassword),
+                      ),
+                    ),
                     if (auth.failure case final failure?) ...[
                       const SizedBox(height: AppTheme.spacing12),
                       Text(

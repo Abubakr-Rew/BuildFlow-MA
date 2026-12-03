@@ -7,6 +7,7 @@ import 'package:buildflow/features/auth/domain/entities/user.dart';
 import 'package:buildflow/features/auth/presentation/providers/auth_provider.dart';
 import 'package:buildflow/features/auth/presentation/screens/join_screen.dart';
 import 'package:buildflow/features/auth/presentation/screens/login_screen.dart';
+import 'package:buildflow/features/auth/presentation/screens/reset_password_screen.dart';
 import 'package:buildflow/features/auth/presentation/screens/splash_screen.dart';
 import 'package:buildflow/features/chat/presentation/providers/chat_provider.dart';
 import 'package:buildflow/features/chat/presentation/screens/chat_list_screen.dart';
@@ -41,7 +42,9 @@ String? authRedirect(AuthState auth, String path) {
 
   final user = auth.user;
   final isAuthPage =
-      path == Routes.login || path == Routes.join;
+      path == Routes.login ||
+      path == Routes.join ||
+      path == Routes.resetPassword;
   if (user == null) return isAuthPage ? null : Routes.login;
   if (isSplash || isAuthPage) return Routes.homeFor(user.role);
 
@@ -89,6 +92,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.join,
         builder: (_, __) => const JoinScreen(),
+      ),
+      GoRoute(
+        path: Routes.resetPassword,
+        builder: (_, __) => const ResetPasswordScreen(),
       ),
 
       // Shared detail screens

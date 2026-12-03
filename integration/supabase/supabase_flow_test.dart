@@ -9,6 +9,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:buildflow/core/audio/voice_note.dart';
@@ -107,6 +108,33 @@ Future<List<Message>> _messagesWhere(
   bool Function(List<Message>) test,
 ) =>
     stream.firstWhere(test).timeout(_wait);
+
+/// The password reset code in the latest email to [email], from the local
+/// stack's mail catcher (Mailpit, port 54324: `[inbucket]` in config.toml).
+Future<String> _resetCodeFromMailpit(String email) async {
+  final mailpit = Uri.parse(_url).replace(port: 54324);
+  final deadline = DateTime.now().add(_wait);
+  while (DateTime.now().isBefore(deadline)) {
+    final search = await http.get(
+      mailpit.replace(
+        path: '/api/v1/search',
+        queryParameters: {'query': 'to:"$email"'},
+      ),
+    );
+    final messages = (jsonDecode(search.body) as Map)['messages'] as List;
+    if (messages.isNotEmpty) {
+      final id = (messages.first as Map)['ID'];
+      final message = await http.get(
+        mailpit.replace(path: '/api/v1/message/$id'),
+      );
+      final text = (jsonDecode(message.body) as Map)['Text'] as String;
+      final code = RegExp(r'\b\d{6,8}\b').firstMatch(text)?.group(0);
+      if (code != null) return code;
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+  }
+  fail('No reset email to $email in Mailpit');
+}
 
 void main() {
   late Directory dir;
@@ -413,6 +441,78 @@ void main() {
       isTrue,
     );
     await arriving;
+  });
+
+  test('a forgotten password is reset with the code from the email', () async {
+    // A member of its own, so no demo password changes.
+    final director = phone();
+    await director.auth.login(email: 'owner@buildflow.kg', password: '123456');
+    final invite =
+        (await director.team.generateInviteCode(role: UserRole.worker)).value;
+    final email = 'reset-$stamp@buildflow.kg';
+    final member = phone();
+    final joined = (await member.auth.joinWithInviteCode(
+      email: email,
+      password: '123456',
+      name: 'Забывчивый Строитель',
+      inviteCode: invite.code,
+    ))
+        .value;
+    await member.auth.logout();
+
+    final forgetful = phone();
+    expect((await forgetful.auth.requestPasswordReset(email)).isSuccess, isTrue);
+    final code = await _resetCodeFromMailpit(email);
+    expect(code, hasLength(6));
+
+    // A wrong code changes nothing and doesn't spend the right one.
+    expect(
+      (await forgetful.auth.resetPassword(
+        email: email,
+        code: code == '000000' ? '111111' : '000000',
+        newPassword: 'newpass789',
+      ))
+          .failure
+          .code,
+      FailureCode.invalidResetCode,
+    );
+    final reset = (await forgetful.auth.resetPassword(
+      email: email,
+      code: code,
+      newPassword: 'newpass789',
+    ))
+        .value;
+    expect(reset.id, joined.id);
+    expect(reset.role, UserRole.worker);
+    expect((await forgetful.projects.getProjects()).isSuccess, isTrue);
+
+    // The code is spent; the old password is gone, the new one works.
+    final again = phone();
+    expect(
+      (await again.auth.resetPassword(
+        email: email,
+        code: code,
+        newPassword: 'other999',
+      ))
+          .failure
+          .code,
+      FailureCode.invalidResetCode,
+    );
+    expect(
+      (await again.auth.login(email: email, password: '123456')).failure.code,
+      FailureCode.invalidCredentials,
+    );
+    expect(
+      (await again.auth.login(email: email, password: 'newpass789')).isSuccess,
+      isTrue,
+    );
+
+    // An unknown email gets the same answer, and no email.
+    expect(
+      (await again.auth.requestPasswordReset('nobody-$stamp@buildflow.kg'))
+          .isSuccess,
+      isTrue,
+    );
   });
 
   test('a session survives a restart: a new client recovers it', () async {

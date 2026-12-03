@@ -79,6 +79,8 @@ void main() {
       expect(code(e('user_already_exists', '422')), FailureCode.emailTaken);
       expect(code(e('email_exists', '422')), FailureCode.emailTaken);
       expect(code(e('weak_password', '422')), FailureCode.validation);
+      expect(code(e('same_password', '422')), FailureCode.validation);
+      expect(code(e('otp_expired', '403')), FailureCode.invalidResetCode);
       expect(
         code(e('over_request_rate_limit', '429')),
         FailureCode.tooManyRequests,

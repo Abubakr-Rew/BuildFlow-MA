@@ -155,7 +155,10 @@ FailureCode _byAuthCode(String? code, int? status) => switch (code) {
       'user_banned' => FailureCode.accountDisabled,
       'invalid_credentials' || 'invalid_grant' => FailureCode.invalidCredentials,
       'email_exists' || 'user_already_exists' => FailureCode.emailTaken,
+      // Verifying a password reset code: wrong, used or expired.
+      'otp_expired' => FailureCode.invalidResetCode,
       'weak_password' ||
+      'same_password' ||
       'validation_failed' ||
       'email_address_invalid' =>
         FailureCode.validation,
