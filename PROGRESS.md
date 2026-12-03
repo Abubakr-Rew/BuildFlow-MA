@@ -1,13 +1,13 @@
 # BuildFlow — прогресс
 
-Обновлено: 2026-12-03. Правила работы и архитектура — в [CLAUDE.md](CLAUDE.md).
+Обновлено: 2026-12-04. Правила работы и архитектура — в [CLAUDE.md](CLAUDE.md).
 
 ## Как запустить
 ```bash
 flutter pub get
 flutter run          # на подключённом Xiaomi, демо-данные
 flutter analyze      # цель: "No issues found!"
-flutter test         # 652 теста
+flutter test         # 647 тестов
 ```
 
 С сервером на компьютере (Supabase, телефон по USB) — README, «Запуск с сервером на компьютере»:
@@ -42,6 +42,18 @@ flutter test         # 652 теста
 - пуши;
 - сжатие фото на iOS: нужна такая же реализация `PhotoCompressor` на Swift (сейчас только Kotlin);
 - черновики отчётов (UI нет).
+
+## Сделано 2026-12-04 — закрытая регистрация (этап A)
+Ветка `feat/closed-signup`, план — раздел ниже.
+- `a63c455` feat(auth): closed sign-up, owners are created by an admin. `[auth] enable_signup = false`; миграция
+  `closed_signup`: компанию создаёт только `company_name` из `app_metadata`. Директора с компанией заводит
+  `tool/create_owner.mjs` (admin API, временный пароль печатается один раз). В приложении нет `RegisterScreen`,
+  `/register` и `AuthRepository.register`.
+- Подводный камень: `[auth.email] enable_signup = false` в CLI выключает вход по паролю целиком («Email logins are
+  disabled»), поэтому закрыта только `[auth] enable_signup`.
+- Проверено на локальном стеке: pgTAP 227, смоук 37, интеграционный 4, `create_owner.mjs` (создание, вход с
+  временным паролем, занятый email), `flutter analyze` без замечаний, `flutter test` 647.
+- **В облаке не сделано** (по условию задачи) — инструкция в supabase-plan.md, «Облачный проект».
 
 ## План: закрытая регистрация и сброс пароля (2026-12-03)
 Пункт 3 раздела 8 отчёта о состоянии. В задаче были только названия «этап A» и «этап B», без описания; они взяты из

@@ -27,7 +27,8 @@ npx supabase@2.122.0 start                                # локальный �
 npx supabase@2.122.0 db reset                             # миграции + seed.sql
 npx supabase@2.122.0 test db                              # pgTAP
 node supabase/tests/edge/smoke.mjs                        # Edge Functions, Storage, Realtime по HTTP
-node --env-file=env/cloud.env supabase/tests/edge/smoke.mjs  # то же на облаке (без демо-данных)
+node --env-file=env/cloud.env --env-file=env/admin.env supabase/tests/edge/smoke.mjs  # то же на облаке (без демо-данных)
+node tool/create_owner.mjs --email … --name … --company …  # директор с компанией (регистрация закрыта)
 node tool/local_env.mjs                                   # env/local.env (URL и ключ, не в git) из supabase status
 flutter test integration/supabase --dart-define-from-file=env/local.env  # клиент против стека (не в flutter test)
 ```
@@ -109,7 +110,7 @@ Text(l10n.failureMessage(error))                                             // 
   `signUrls`, `download`. Ответы RPC разбирают готовые `fromJson` (`one()` / `listOf()` из core/supabase/json.dart).
   - Ошибки переводит `failureFromSupabase(error, call:)` ([supabase_failures.dart](lib/core/supabase/supabase_failures.dart)):
     PostgREST `PT<статус>` + `hint`, коды Auth, статус и `hint` Edge Functions, Storage, Dio, сеть. `SupabaseCall.signIn`
-    (вход, регистрация, восстановление и их `get_me`): 403 `account_removed` → `accountDisabled`; `join`: 404 →
+    (вход, восстановление и их `get_me`): 403 `account_removed` → `accountDisabled`; `join`: 404 →
     `invalidInviteCode`; данные: 403 `account_removed` / `no_profile` → `sessionExpired`.
   - Запрос данных, обнаруживший конец сессии (`sessionExpired`), выходит на этом устройстве и сообщает в
     `gateway.sessionEnded`; туда же — выход, который сделал сам Auth (refresh-токен отозван, бан). `AuthRepository.sessionEnded`
@@ -269,10 +270,10 @@ UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_l
 - Пути — в [routes.dart](lib/app/routes.dart): `/owner/*`, `/foreman/*`, `/worker/*`, плюс `Routes.homeFor(role)`,
   `chatsFor(role)` и `prefixFor(role)`.
 - Навигацию по авторизации делает только роутер. Чистая функция `authRedirect(AuthState, path)` в router.dart:
-  статус `initial` → остаёмся на сплэше; нет пользователя → `/login`; сплэш, login, register или join → home роли;
+  статус `initial` → остаёмся на сплэше; нет пользователя → `/login`; сплэш, login или join → home роли;
   префикс чужой роли → home роли. Тесты лежат в `test/app/router_test.dart`.
 - `routerProvider` создаёт `GoRouter` один раз. `refreshListenable` срабатывает, когда в `authProvider` меняется
-  `(status, user)`. После login, register, join, logout и restoreSession **не вызывать `context.go`**: достаточно сменить
+  `(status, user)`. После login, join, logout и restoreSession **не вызывать `context.go`**: достаточно сменить
   состояние в `AuthNotifier`.
 - `/projects/:id`, `/reports/:id`, `/chats/:id` и `/people` (поиск людей) — роуты верхнего уровня вне shell, поэтому
   открываются поверх навигации. Открывать через `context.push(Routes.project(id))` / `Routes.report(id)` /
@@ -328,7 +329,12 @@ UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_l
 - Хелперы, триггеры и служебные таблицы — в схеме `private` (не публикуется). Ошибки — `private.fail(404, 'not_found')`
   → HTTP 404 с машинным `hint`.
 - Права никогда не берутся из `user_metadata`: роль и компания — только из `profiles`. Триггер регистрации читает
-  `name`, `company_name` и `invite_code` (последний — из `app_metadata`, её ставит только Edge Function `join`).
+  `name` из `user_metadata`, `company_name` и `invite_code` — из `app_metadata` (её ставят только `tool/create_owner.mjs`
+  и Edge Function `join`).
+- Регистрация закрыта: `[auth] enable_signup = false`, директора с компанией заводит админ —
+  `node tool/create_owner.mjs --email … --name … --company …` (локально ключ из `supabase status`; облако —
+  `--env-file=env/cloud.env --env-file=env/admin.env`, secret-ключ только там). `[auth.email] enable_signup` не трогать:
+  в CLI `false` выключает и вход по паролю. Смоук создаёт директоров так же (secret-ключ, на облаке — из `env/admin.env`).
 - В `auth.users` и `auth.sessions` SQL не пишет: бан и выход — admin API в Edge Function `remove-member`.
 - Подводные камни: триггер регистрации отложен до `COMMIT` (`admin.createUser` дописывает `app_metadata` вторым
   запросом); `on_message_notify` (`message.created`) тоже отложен до `COMMIT`, иначе событие уходит без вложений:
@@ -567,7 +573,8 @@ UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_l
   Семейство задаётся в `AppTextTheme` на каждом стиле, а не только в `ThemeData`: AppBar и кнопки берут стили прямо оттуда.
 
 ## Текущее состояние
-Готово (на Fake-данных, на локальном Supabase и в облаке): вход, регистрация и вход по коду приглашения, сплэш, объекты (список со сводкой дня и фильтром,
+Готово (на Fake-данных, на локальном Supabase и в облаке): вход и вход по коду приглашения (регистрация закрыта, директоров
+заводит админ), сплэш, объекты (список со сводкой дня и фильтром,
 детали, статус, готовность, команда объекта), команда и коды приглашения по ролям, поиск людей по имени и фамилии, отчёты (создание с камерой или галереей, список по дням, детали, время съёмки фото), профиль и тема
 (сохраняется между запусками), три роли, чат этапов 1–3 (чаты объектов и личные, текст, фото, голосовые, статусы, непрочитанные),
 сжатие фото на устройстве (Android), общий полноэкранный просмотр фото.
