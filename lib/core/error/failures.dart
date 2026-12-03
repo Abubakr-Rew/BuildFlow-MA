@@ -23,6 +23,10 @@ enum FailureCode {
   /// (join, 404).
   invalidInviteCode,
 
+  /// The password reset code from the email is wrong, already used or
+  /// expired (Supabase Auth `otp_expired`, 403, on verifying it).
+  invalidResetCode,
+
   /// No valid session; the user has to log in again (401).
   sessionExpired,
 

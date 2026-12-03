@@ -45,6 +45,47 @@
   "joinButton": "Присоединиться",
   "@joinButton": {"description": "Join screen submit button"},
 
+  "forgotPassword": "Забыли пароль?",
+  "@forgotPassword": {"description": "Login screen link to the password reset"},
+  "resetTitle": "Новый пароль",
+  "@resetTitle": {"description": "Password reset screen title"},
+  "resetSubtitle": "Пришлём на почту код, с ним вы зададите новый пароль",
+  "@resetSubtitle": {"description": "Password reset screen subtitle"},
+  "sendResetCode": "Получить код",
+  "@sendResetCode": {"description": "Password reset: email the code"},
+  "resetCodeSent": "Код отправлен на {email}. Если письма нет, проверьте «Спам»",
+  "@resetCodeSent": {
+    "description": "Password reset: the code was emailed",
+    "placeholders": {
+      "email": {"type": "String"}
+    }
+  },
+  "resetCode": "Код из письма",
+  "@resetCode": {"description": "Password reset: code field label"},
+  "resetCodeHint": "6–8 цифр",
+  "@resetCodeHint": {"description": "Password reset: code field hint"},
+  "validationResetCodeRequired": "Введите код из письма",
+  "@validationResetCodeRequired": {"description": "Validation: reset code is empty"},
+  "validationResetCodeInvalid": "Код — это 6–8 цифр из письма",
+  "@validationResetCodeInvalid": {"description": "Validation: reset code is not 6–8 digits"},
+  "newPassword": "Новый пароль",
+  "@newPassword": {"description": "Password reset: new password field label"},
+  "savePasswordButton": "Сохранить и войти",
+  "@savePasswordButton": {"description": "Password reset: set the new password and sign in"},
+  "resendResetCode": "Отправить код ещё раз",
+  "@resendResetCode": {"description": "Password reset: email a new code"},
+  "resendResetCodeIn": "Отправить ещё раз через {seconds} с",
+  "@resendResetCodeIn": {
+    "description": "Password reset: a new code can be asked for in a few seconds",
+    "placeholders": {
+      "seconds": {"type": "int"}
+    }
+  },
+  "changeEmail": "Другой email",
+  "@changeEmail": {"description": "Password reset: go back to the email step"},
+  "backToLogin": "Вернуться ко входу",
+  "@backToLogin": {"description": "Link back to the login screen"},
+
   "validationInviteCodeRequired": "Введите код приглашения",
   "@validationInviteCodeRequired": {"description": "Validation: invite code is empty"},
 
@@ -366,6 +407,9 @@
 
   "errorInvalidInviteCode": "Код приглашения неверный, уже использован или истёк",
   "@errorInvalidInviteCode": {"description": "FailureCode.invalidInviteCode: unknown, used or expired invite code"},
+
+  "errorInvalidResetCode": "Код неверный или устарел. Запросите новый",
+  "@errorInvalidResetCode": {"description": "FailureCode.invalidResetCode: wrong, used or expired password reset code"},
 
   "errorSessionExpired": "Сессия истекла. Войдите снова",
   "@errorSessionExpired": {"description": "FailureCode.sessionExpired: the user must log in again"},

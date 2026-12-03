@@ -75,9 +75,10 @@ void main() {
       expect(authRedirect(_signedOut, Routes.report('report-1')), Routes.login);
     });
 
-    test('lets a signed-out user stay on login and join', () {
+    test('lets a signed-out user stay on login, join and password reset', () {
       expect(authRedirect(_signedOut, Routes.login), isNull);
       expect(authRedirect(_signedOut, Routes.join), isNull);
+      expect(authRedirect(_signedOut, Routes.resetPassword), isNull);
     });
 
     test('sign-up is closed: an old /register link leads to login', () {
@@ -89,10 +90,13 @@ void main() {
         final auth = _signedIn(role);
         final home = Routes.homeFor(role);
 
-        test('leaves splash, login and join for the role home', () {
+        test('leaves splash, login, join and password reset for the role home',
+            () {
           expect(authRedirect(auth, Routes.splash), home);
           expect(authRedirect(auth, Routes.login), home);
           expect(authRedirect(auth, Routes.join), home);
+          // A reset that signs in lands on the home screen.
+          expect(authRedirect(auth, Routes.resetPassword), home);
         });
 
         test('stays inside its own section', () {

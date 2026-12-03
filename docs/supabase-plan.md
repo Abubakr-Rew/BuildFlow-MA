@@ -26,6 +26,10 @@
   `app_metadata`, поэтому самостоятельная регистрация, включённая по ошибке, профиля не получит и отклоняется.
   `[auth.email] enable_signup` при этом остаётся `true`: CLI превращает его в «вход по email включён», и `false`
   выключил бы вход по паролю.
+- **Сброс пароля — код из письма** (2026-12-04), а не ссылка: в приложении нет deep link, `detectSessionInUri: false`.
+  `/recover` → письмо по шаблону `supabase/templates/recovery.html` с `{{ .Token }}` → `verify` (`type: recovery`) →
+  сессия → `updateUser(password)` → `get_me`. Неверный, использованный или истёкший код — `otp_expired` (403) →
+  `invalidResetCode`. Локально письма ловит Mailpit (порт 54324).
 - В `auth.users` и `auth.sessions` SQL не пишет. Блокировку входа и выход со всех устройств делает Edge Function
   `remove-member` через admin API.
 
@@ -71,6 +75,27 @@
    среди них «sign-up is closed» (до шага 2 она упадёт: регистрация ещё открыта).
 5. **Первый директор:** `node --env-file=env/cloud.env --env-file=env/admin.env tool/create_owner.mjs --email …
    --name … --company …`, временный пароль — лично директору.
+
+### Ждёт в облаке: сброс пароля (этап B)
+Делает владелец проекта. Без шагов 1–2 письма в облаке либо не уходят (встроенная почта Supabase шлёт только членам
+команды проекта и не больше пары писем в час), либо приходят со ссылкой без кода.
+1. **Gmail SMTP.**
+   - В аккаунте Google, с которого пойдут письма, включить двухэтапную проверку и создать пароль приложения:
+     https://myaccount.google.com/apppasswords. 16 символов, без пробелов.
+   - Дашборд → Authentication → Emails → SMTP Settings → «Enable custom SMTP»:
+     - Sender email — этот адрес Gmail, Sender name — `BuildFlow`;
+     - Host `smtp.gmail.com`, Port `587`;
+     - Username — тот же адрес Gmail, Password — пароль приложения.
+   - Пароль приложения вводится только в дашборде: ни в репозиторий, ни в чат. Gmail разрешает около 500 писем в
+     сутки — для пилота хватит, потом лучше сервис транзакционной почты.
+2. **Шаблон:** Authentication → Emails → Templates → «Reset password»: тема `BuildFlow: код для нового пароля`, текст —
+   содержимое `supabase/templates/recovery.html` (в нём `{{ .Token }}` — код, `{{ .Email }}` — адрес).
+3. **Длина кода:** Authentication → Sign In / Providers → Email → «Email OTP Length» = 6, «Email OTP Expiration» = 3600.
+   Приложение примет и 8, но в письме и на экране удобнее 6.
+4. **Лимиты:** Authentication → Rate Limits → «Rate limit for sending emails» — после включения SMTP его можно поднять
+   (например, 30 в час). Повторное письмо одному адресу — не чаще раза в минуту, приложение ждёт столько же.
+5. **Проверка:** новая сборка приложения (в облачной сборке пока нет экрана сброса), «Забыли пароль?» с настоящим
+   адресом: письмо на русском с кодом, новый пароль, вход. Если письма нет — папка «Спам».
 
 ## Структура
 ```

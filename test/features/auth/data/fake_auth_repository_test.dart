@@ -67,6 +67,103 @@ void main() {
       expect(result.failure.code, FailureCode.invalidCredentials);
     });
 
+    group('password reset', () {
+      test('the emailed code sets a new password and signs in', () async {
+        expect(
+          (await repo.requestPasswordReset(' Worker1@BuildFlow.kg ')).isSuccess,
+          isTrue,
+        );
+
+        final result = await repo.resetPassword(
+          email: 'worker1@buildflow.kg',
+          code: '123 456',
+          newPassword: 'newpass789',
+        );
+
+        expect(result.value.email, 'worker1@buildflow.kg');
+        expect(repo.currentUser?.email, 'worker1@buildflow.kg');
+        await repo.logout();
+        expect(
+          (await repo.login(email: 'worker1@buildflow.kg', password: '123456'))
+              .failure
+              .code,
+          FailureCode.invalidCredentials,
+        );
+        expect(
+          (await repo.login(
+            email: 'worker1@buildflow.kg',
+            password: 'newpass789',
+          ))
+              .isSuccess,
+          isTrue,
+        );
+      });
+
+      test('a wrong code is invalidResetCode, the password stays', () async {
+        await repo.requestPasswordReset('worker1@buildflow.kg');
+
+        final result = await repo.resetPassword(
+          email: 'worker1@buildflow.kg',
+          code: '654321',
+          newPassword: 'newpass789',
+        );
+
+        expect(result.failure.code, FailureCode.invalidResetCode);
+        expect(repo.currentUser, isNull);
+        expect(
+          (await repo.login(email: 'worker1@buildflow.kg', password: '123456'))
+              .isSuccess,
+          isTrue,
+        );
+      });
+
+      test('a code works once, and only after it was asked for', () async {
+        expect(
+          (await repo.resetPassword(
+            email: 'worker1@buildflow.kg',
+            code: '123456',
+            newPassword: 'newpass789',
+          ))
+              .failure
+              .code,
+          FailureCode.invalidResetCode,
+        );
+        await repo.requestPasswordReset('worker1@buildflow.kg');
+        await repo.resetPassword(
+          email: 'worker1@buildflow.kg',
+          code: '123456',
+          newPassword: 'newpass789',
+        );
+        expect(
+          (await repo.resetPassword(
+            email: 'worker1@buildflow.kg',
+            code: '123456',
+            newPassword: 'other999',
+          ))
+              .failure
+              .code,
+          FailureCode.invalidResetCode,
+        );
+      });
+
+      test('an unknown email gets the same answer and no code', () async {
+        expect(
+          (await repo.requestPasswordReset('nobody@nowhere.kg')).isSuccess,
+          isTrue,
+        );
+        expect(
+          (await repo.resetPassword(
+            email: 'nobody@nowhere.kg',
+            code: '123456',
+            newPassword: 'newpass789',
+          ))
+              .failure
+              .code,
+          FailureCode.invalidResetCode,
+        );
+      });
+    });
+
     test('logout clears user and storage', () async {
       await repo.login(email: 'owner@buildflow.kg', password: '123456');
       expect(repo.currentUser, isNotNull);

@@ -5,6 +5,7 @@ import 'package:buildflow/features/auth/domain/entities/user_role.dart';
 import 'package:buildflow/features/auth/presentation/providers/auth_provider.dart';
 import 'package:buildflow/features/auth/presentation/screens/join_screen.dart';
 import 'package:buildflow/features/auth/presentation/screens/login_screen.dart';
+import 'package:buildflow/features/auth/presentation/screens/reset_password_screen.dart';
 import 'package:buildflow/features/chat/data/fake_chat_store.dart';
 import 'package:buildflow/features/chat/presentation/screens/chat_list_screen.dart';
 import 'package:buildflow/features/chat/presentation/screens/chat_screen.dart';
@@ -43,6 +44,7 @@ void main() {
   final screens = <String, (Widget, User?)>{
     'login': (const LoginScreen(), null),
     'join': (const JoinScreen(), null),
+    'reset password': (const ResetPasswordScreen(), null),
     'projects': (const ProjectListScreen(), _owner),
     'project': (const ProjectDetailScreen(projectId: 'project-1'), _owner),
     'project (foreman)': (

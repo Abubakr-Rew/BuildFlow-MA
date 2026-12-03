@@ -131,6 +131,33 @@ class AuthNotifier extends Notifier<AuthState> {
   }) =>
       _signIn(() => _repo.login(email: email, password: password));
 
+  /// Emails a code for a new password. Changes no state: the screen shows
+  /// the result, the user is still signed out.
+  Future<Result<void>> requestPasswordReset(String email) async {
+    try {
+      return await _repo.requestPasswordReset(email);
+    } catch (e, stackTrace) {
+      return Err(
+        Failure(FailureCode.unknown, message: '$e', stackTrace: stackTrace),
+      );
+    }
+  }
+
+  /// Sets a new password with the emailed [code] and signs in; the router
+  /// then opens the home screen of the role.
+  Future<Result<User>> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) =>
+      _signIn(
+        () => _repo.resetPassword(
+          email: email,
+          code: code,
+          newPassword: newPassword,
+        ),
+      );
+
   /// Joins the company of [inviteCode] with the role it was issued for.
   /// The code is normalized here, so both repositories get `ABC234`
   /// whether the member typed `abc 234` or `ABC-234`.

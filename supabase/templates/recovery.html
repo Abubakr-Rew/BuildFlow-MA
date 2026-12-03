@@ -1,0 +1,17 @@
+<!-- BuildFlow: password reset by a code typed in the app (no link: the app has no deep links).
+     Local: config.toml [auth.email.template.recovery]. Hosted: paste into the dashboard,
+     Authentication → Emails → Reset Password (docs/supabase-plan.md). -->
+<div style="font-family: Arial, Helvetica, sans-serif; color: #1f2124; max-width: 480px; margin: 0 auto; padding: 24px;">
+  <h2 style="margin: 0 0 16px; font-size: 22px;">Новый пароль в BuildFlow</h2>
+  <p style="margin: 0 0 16px; font-size: 16px; line-height: 1.5;">
+    Кто-то, скорее всего вы, попросил сменить пароль для {{ .Email }}.
+    Введите этот код в приложении на экране «Забыли пароль?»:
+  </p>
+  <p style="margin: 0 0 16px; font-size: 32px; font-weight: bold; letter-spacing: 6px;">{{ .Token }}</p>
+  <p style="margin: 0 0 8px; font-size: 14px; line-height: 1.5; color: #5c6066;">
+    Код действует один час и подходит только один раз.
+  </p>
+  <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #5c6066;">
+    Если вы не просили сменить пароль, просто удалите это письмо: пароль останется прежним.
+  </p>
+</div>

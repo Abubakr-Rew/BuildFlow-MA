@@ -257,6 +257,12 @@ otp_expiry = 3600
 # subject = "You have been invited"
 # content_path = "./supabase/templates/invite.html"
 
+# BuildFlow: password reset by the code ({{ .Token }}, otp_length digits) typed in the app.
+# The hosted project takes the same text in the dashboard (docs/supabase-plan.md).
+[auth.email.template.recovery]
+subject = "BuildFlow: код для нового пароля"
+content_path = "./supabase/templates/recovery.html"
+
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]
 # enabled = true

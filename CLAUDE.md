@@ -63,6 +63,7 @@ lib/features/<фича>/data/          Fake*Repository, Supabase*Repository
 `Failure` ([failures.dart](lib/core/error/failures.dart)) — один класс. Что увидит пользователь, решает `code`
 (enum `FailureCode`). `message` нужен только для логов и отладки и в UI не показывается. Есть ещё `statusCode`
 и `stackTrace`. Коды: `network`, `timeout`, `server`, `invalidCredentials`, `emailTaken`, `invalidInviteCode`,
+`invalidResetCode` (код сброса пароля неверный, использован или истёк),
 `sessionExpired`, `accountDisabled` (вход удалённого участника), `forbidden`, `notFound`, `validation`,
 `tooManyRequests`, `photoProcessing` (только клиент: фото
 не сжалось на устройстве), `unknown`. Соответствие HTTP-ответам — в docs/api-contract.md.
@@ -111,7 +112,8 @@ Text(l10n.failureMessage(error))                                             // 
   - Ошибки переводит `failureFromSupabase(error, call:)` ([supabase_failures.dart](lib/core/supabase/supabase_failures.dart)):
     PostgREST `PT<статус>` + `hint`, коды Auth, статус и `hint` Edge Functions, Storage, Dio, сеть. `SupabaseCall.signIn`
     (вход, восстановление и их `get_me`): 403 `account_removed` → `accountDisabled`; `join`: 404 →
-    `invalidInviteCode`; данные: 403 `account_removed` / `no_profile` → `sessionExpired`.
+    `invalidInviteCode`; сброс пароля: `otp_expired` → `invalidResetCode`; данные: 403 `account_removed` / `no_profile` →
+    `sessionExpired`.
   - Запрос данных, обнаруживший конец сессии (`sessionExpired`), выходит на этом устройстве и сообщает в
     `gateway.sessionEnded`; туда же — выход, который сделал сам Auth (refresh-токен отозван, бан). `AuthRepository.sessionEnded`
     слушает `AuthNotifier`: `unauthenticated` с причиной, роутер ведёт на вход. Без сессии запрос данных не уходит.
@@ -270,7 +272,7 @@ UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_l
 - Пути — в [routes.dart](lib/app/routes.dart): `/owner/*`, `/foreman/*`, `/worker/*`, плюс `Routes.homeFor(role)`,
   `chatsFor(role)` и `prefixFor(role)`.
 - Навигацию по авторизации делает только роутер. Чистая функция `authRedirect(AuthState, path)` в router.dart:
-  статус `initial` → остаёмся на сплэше; нет пользователя → `/login`; сплэш, login или join → home роли;
+  статус `initial` → остаёмся на сплэше; нет пользователя → `/login`; сплэш, login, join или reset-password → home роли;
   префикс чужой роли → home роли. Тесты лежат в `test/app/router_test.dart`.
 - `routerProvider` создаёт `GoRouter` один раз. `refreshListenable` срабатывает, когда в `authProvider` меняется
   `(status, user)`. После login, join, logout и restoreSession **не вызывать `context.go`**: достаточно сменить
@@ -530,6 +532,15 @@ UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_l
     причём email проверяется до того, как код гасится.
   - Сервер ограничивает попытки (429 → `tooManyRequests`) и гасит код атомарно. Fake этого не моделирует.
   - Удалённый участник в Fake всё ещё может войти. Сервер его банит: вход — `accountDisabled` («Доступ закрыт»).
+- Сброс пароля: «Забыли пароль?» на экране входа ведёт на `/reset-password` (`ResetPasswordScreen`): email → код из
+  письма и новый пароль → вход. Код, а не ссылка: deep link в приложении нет. `AuthRepository.requestPasswordReset` /
+  `resetPassword`; Supabase — `/recover`, `verifyOTP(type: recovery)` → сессия, `updateUser(password)`, `get_me`; отказ в
+  пароле заканчивает эту сессию. Неизвестный email получает тот же ответ, что и известный. Fake: код всегда `123456`.
+  - Письмо — `supabase/templates/recovery.html` (`[auth.email.template.recovery]` в config.toml, `{{ .Token }}`).
+    Локально письма ловит Mailpit: http://127.0.0.1:54324, интеграционный тест берёт код оттуда. В облаке шаблон
+    и SMTP настраиваются в дашборде (supabase-plan.md, «Облачный проект»).
+  - Код — 6–8 цифр (`Validators.resetCode`): локально 6, в облаке по умолчанию 8. Новый код — не чаще раза в
+    минуту (`resetCodeResendDelay`). Экран показывает только свои ошибки, а не неудачный вход, с которого пришли.
 - Если в shell одной роли несколько вкладок с `FloatingActionButton`, у них должен быть `heroTag: null`.
   `StatefulShellRoute` держит все вкладки живыми, и два одинаковых hero-тега роняют любой переход между страницами.
 - Название приложения — `l10n.appName`, в том числе в `MaterialApp.onGenerateTitle`. Можно склеивать строки l10n
@@ -574,7 +585,7 @@ UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_l
 
 ## Текущее состояние
 Готово (на Fake-данных, на локальном Supabase и в облаке): вход и вход по коду приглашения (регистрация закрыта, директоров
-заводит админ), сплэш, объекты (список со сводкой дня и фильтром,
+заводит админ), сброс пароля по коду из письма (облаку нужен SMTP), сплэш, объекты (список со сводкой дня и фильтром,
 детали, статус, готовность, команда объекта), команда и коды приглашения по ролям, поиск людей по имени и фамилии, отчёты (создание с камерой или галереей, список по дням, детали, время съёмки фото), профиль и тема
 (сохраняется между запусками), три роли, чат этапов 1–3 (чаты объектов и личные, текст, фото, голосовые, статусы, непрочитанные),
 сжатие фото на устройстве (Android), общий полноэкранный просмотр фото.
