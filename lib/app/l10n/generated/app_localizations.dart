@@ -112,12 +112,6 @@ abstract class AppLocalizations {
   /// **'Вход'**
   String get loginTitle;
 
-  /// Registration screen title
-  ///
-  /// In ru, this message translates to:
-  /// **'Регистрация'**
-  String get registerTitle;
-
   /// Email field label
   ///
   /// In ru, this message translates to:
@@ -136,41 +130,17 @@ abstract class AppLocalizations {
   /// **'Имя и фамилия'**
   String get fullName;
 
-  /// Company name field label
-  ///
-  /// In ru, this message translates to:
-  /// **'Название компании'**
-  String get companyName;
-
   /// Login button text
   ///
   /// In ru, this message translates to:
   /// **'Войти'**
   String get loginButton;
 
-  /// Register button text
-  ///
-  /// In ru, this message translates to:
-  /// **'Создать аккаунт'**
-  String get registerButton;
-
-  /// Prompt to register
-  ///
-  /// In ru, this message translates to:
-  /// **'Нет аккаунта?'**
-  String get noAccount;
-
   /// Prompt to login
   ///
   /// In ru, this message translates to:
   /// **'Уже есть аккаунт?'**
   String get hasAccount;
-
-  /// Create company subtitle
-  ///
-  /// In ru, this message translates to:
-  /// **'Создать компанию'**
-  String get createCompany;
 
   /// Login screen link to the join screen
   ///
@@ -249,12 +219,6 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Введите имя'**
   String get validationNameRequired;
-
-  /// Company name required validation
-  ///
-  /// In ru, this message translates to:
-  /// **'Введите название компании'**
-  String get validationCompanyRequired;
 
   /// Logout confirmation
   ///

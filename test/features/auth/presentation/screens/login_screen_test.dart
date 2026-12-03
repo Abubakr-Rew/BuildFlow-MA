@@ -73,6 +73,15 @@ void main() {
     expect(find.textContaining('123456'), findsNothing);
   });
 
+  testWidgets('sign-up is closed: no way to create an account, only a code',
+      (tester) async {
+    await pumpLogin(tester, demo: false);
+
+    expect(find.text('Создать аккаунт'), findsNothing);
+    expect(find.text('Нет аккаунта?'), findsNothing);
+    expect(find.text(l10n.haveInviteCode), findsOneWidget);
+  });
+
   testWidgets('with Supabase the usual sign-in still works', (tester) async {
     await pumpLogin(tester, demo: false);
 

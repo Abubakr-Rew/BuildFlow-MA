@@ -19,9 +19,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get loginTitle => 'Вход';
 
   @override
-  String get registerTitle => 'Регистрация';
-
-  @override
   String get email => 'Электронная почта';
 
   @override
@@ -31,22 +28,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get fullName => 'Имя и фамилия';
 
   @override
-  String get companyName => 'Название компании';
-
-  @override
   String get loginButton => 'Войти';
 
   @override
-  String get registerButton => 'Создать аккаунт';
-
-  @override
-  String get noAccount => 'Нет аккаунта?';
-
-  @override
   String get hasAccount => 'Уже есть аккаунт?';
-
-  @override
-  String get createCompany => 'Создать компанию';
 
   @override
   String get haveInviteCode => 'Есть код приглашения?';
@@ -86,9 +71,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get validationNameRequired => 'Введите имя';
-
-  @override
-  String get validationCompanyRequired => 'Введите название компании';
 
   @override
   String get logoutConfirm => 'Вы уверены, что хотите выйти?';

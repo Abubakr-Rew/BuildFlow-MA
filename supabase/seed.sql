@@ -34,10 +34,10 @@ begin
 end;
 $$;
 
--- The owner registers the company; the others join by invite codes, the
+-- The admin creates the owner with the company; the others join by invite codes, the
 -- way the app does it.
 select pg_temp.add_user('a0000000-0000-4000-8000-000000000001', 'owner@buildflow.kg',
-  '{"name": "Асан Бекович", "company_name": "СтройБишкек"}', '{}');
+  '{"name": "Асан Бекович"}', '{"company_name": "СтройБишкек"}');
 
 insert into public.invites (code, company_id, role, created_by)
 select codes.code, p.company_id, codes.role::public.user_role, p.id

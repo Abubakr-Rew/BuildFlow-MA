@@ -46,15 +46,6 @@ class _Auth implements AuthRepository {
       Success(next);
 
   @override
-  Future<Result<User>> register({
-    required String email,
-    required String password,
-    required String name,
-    required String companyName,
-  }) async =>
-      Success(next);
-
-  @override
   Future<Result<User>> joinWithInviteCode({
     required String email,
     required String password,

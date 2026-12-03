@@ -146,45 +146,6 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<Result<User>> register({
-    required String email,
-    required String password,
-    required String name,
-    required String companyName,
-  }) async {
-    await _simulateLatency();
-    if (_shouldFail()) {
-      return const Err(
-        Failure(FailureCode.network, message: 'Simulated network error'),
-      );
-    }
-
-    final lowerEmail = email.trim().toLowerCase();
-    if (_users.containsKey(lowerEmail)) {
-      return const Err(
-        Failure(FailureCode.emailTaken, message: 'Email already registered'),
-      );
-    }
-
-    final userId = 'user-${DateTime.now().millisecondsSinceEpoch}';
-    // Demo mode has a single seeded company, so new directors join it and
-    // immediately see its projects and reports.
-    final user = User(
-      id: userId,
-      email: lowerEmail,
-      name: name.trim(),
-      role: UserRole.owner,
-      companyId: _companyId,
-    );
-
-    _users[lowerEmail] = FakeUserRecord(user: user, password: password);
-    _currentUser = user;
-    await secureStorage.saveToken('fake-token-$userId');
-    await secureStorage.saveUserId(userId);
-    return Success(user);
-  }
-
-  @override
   Future<Result<User>> joinWithInviteCode({
     required String email,
     required String password,

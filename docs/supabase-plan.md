@@ -20,6 +20,12 @@
   пользователя, и проверка принимает токены на асимметричных ключах. Но она пропускает и голый API-ключ, поэтому
   вызывающего проверяет сама функция (`auth.getUser`); смоук шлёт ей запрос без токена, с publishable-ключом
   вместо токена и с поддельным токеном — всё 401.
+- **Регистрация закрыта** (2026-12-03): `[auth] enable_signup = false`. Компанию и директора заводит админ скриптом
+  `tool/create_owner.mjs` (admin API Auth с secret-ключом, `company_name` — в `app_metadata`), остальные входят по коду
+  приглашения. Миграция `closed_signup` повторяет это в базе: компанию создаёт только `company_name` из
+  `app_metadata`, поэтому самостоятельная регистрация, включённая по ошибке, профиля не получит и отклоняется.
+  `[auth.email] enable_signup` при этом остаётся `true`: CLI превращает его в «вход по email включён», и `false`
+  выключил бы вход по паролю.
 - В `auth.users` и `auth.sessions` SQL не пишет. Блокировку входа и выход со всех устройств делает Edge Function
   `remove-member` через admin API.
 
@@ -46,9 +52,25 @@
   из пула (`99.82.…`), поэтому он только запасной вариант для локального стека. `True-Client-IP`, `X-Client-IP` и
   `Forwarded` доходят такими, какими их прислал клиент. Мобильные операторы часто выпускают многих абонентов с одного
   адреса: лимит 10 в минуту на IP для пилота хватает, но помнить об этом.
-- **Смоук:** `node --env-file=env/cloud.env supabase/tests/edge/smoke.mjs` — 32 проверки (без демо-данных, с
+- **Смоук:** `node --env-file=env/cloud.env --env-file=env/admin.env supabase/tests/edge/smoke.mjs` (с закрытой
+  регистрацией директоров он заводит secret-ключом из `env/admin.env`) — было 32 проверки, после этапа A — 35 (без демо-данных, с
   `remove-member` и проверкой Cloudflare). Оставляет в облаке компании «Смоук …» и пользователей `*@smoke.kg`.
   Интеграционный тест на облаке не идёт: он входит демо-аккаунтами из seed.
+
+### Ждёт в облаке: закрытая регистрация (этап A)
+Делает владелец проекта, в этом порядке. Edge Functions не менялись, деплой не нужен.
+1. **Миграция.** `npx supabase@2.122.0 db push --linked --dry-run` должен показать одну миграцию,
+   `20261203120000_closed_signup.sql` (проверено 2026-12-04), затем `npx supabase@2.122.0 db push --linked`. Данные
+   она не меняет. После неё самостоятельная регистрация в облаке уже не создаёт профиль, даже пока в дашборде она
+   открыта.
+2. **Дашборд:** Authentication → Sign In / Providers → выключить «Allow new users to sign up». Провайдер Email
+   не выключать: без него не войти и по паролю.
+3. **Secret-ключ для админа:** скопировать `env/admin.env.example` в `env/admin.env` и вписать ключ из
+   Project Settings → API Keys → Secret keys (`sb_secret_…`). Файл не в git, ключ в чат не присылать.
+4. **Смоук:** `node --env-file=env/cloud.env --env-file=env/admin.env supabase/tests/edge/smoke.mjs` — 35 проверок,
+   среди них «sign-up is closed» (до шага 2 она упадёт: регистрация ещё открыта).
+5. **Первый директор:** `node --env-file=env/cloud.env --env-file=env/admin.env tool/create_owner.mjs --email …
+   --name … --company …`, временный пароль — лично директору.
 
 ## Структура
 ```
@@ -81,9 +103,9 @@ supabase/
 - **Хелперы RLS, триггеры и служебные таблицы лежат в схеме `private`.** PostgREST её не публикует.
   `authenticated` получает `USAGE` на схему и `EXECUTE` только на хелперы, которые вызываются из политик.
 - **`user_metadata` не влияет на права.** Пользователь может сам её поменять (`auth.updateUser`). Роль и компания
-  берутся только из `profiles`. Триггер регистрации читает из метаданных только `name` и `company_name`
-  (`raw_user_meta_data`) и `invite_code` (`raw_app_meta_data`: её задаёт только сервер, то есть Edge Function
-  `join`, поэтому код нельзя погасить в обход её ограничения попыток). `role` и `company_id` из любых метаданных
+  берутся только из `profiles`. Триггер регистрации читает из метаданных только `name` (`raw_user_meta_data`),
+  `company_name` и `invite_code` (`raw_app_meta_data`: её задаёт только сервер — `tool/create_owner.mjs` и Edge Function
+  `join`, поэтому ни компанию не создать, ни код не погасить в обход них). `role` и `company_id` из любых метаданных
   игнорируются.
 - **RPC отдают JSON в формате контракта.** Список — массив объектов, один объект — объект. `Supabase*Repository`
   разбирают его готовыми `fromJson`.
@@ -113,7 +135,7 @@ supabase/
 - удалённый из компании (`removed_at`) не видит ничего, а в списках коллег его нет.
 
 **Триггеры:**
-- `auth.users` insert создаёт профиль: по `company_name` — новую компанию с директором; по `invite_code` —
+- `auth.users` insert создаёт профиль: по `company_name` из `app_metadata` — новую компанию с директором; по `invite_code` —
   участника с ролью и компанией из кода, а код гасится атомарно; иначе ошибка, и пользователь не создаётся;
 - объект создаётся вместе с чатом, в котором сразу все директора;
 - изменения `project_members` и удаление профиля синхронизируют `chat_members` и пишут системные сообщения
@@ -124,7 +146,7 @@ supabase/
 | Контракт | Supabase |
 |---|---|
 | login / logout / restore | GoTrue: `signInWithPassword`, `signOut`, обновление сессии; профиль — `get_me()` |
-| register | `signUp` с `data: {name, company_name}` → триггер создаёт компанию и директора; затем `get_me()` |
+| register | закрыта: директора заводит админ (`tool/create_owner.mjs`, admin API, `app_metadata.company_name`) |
 | join | Edge Function `join` |
 | `GET /projects`, `/:id` | `get_projects()`, `get_project(p_id)` |
 | `POST /projects` | `create_project(p_name, p_address)` |
@@ -145,9 +167,9 @@ supabase/
 HTTP-статусы 200/201 у RPC не различаются: PostgREST отвечает 200. Повтор отправки клиенту отличать не нужно.
 
 ## Авторизация
-- **Регистрация** — обычный `signUp` (`data: {name, company_name}`). Если триггер отклонил вставку, GoTrue
-  отвечает ошибкой: 400 с нашим `hint` или 500 «Database error saving new user». Имя и название компании клиент
-  проверяет заранее.
+- **Регистрации нет** (с 2026-12-03). Директора с компанией создаёт `tool/create_owner.mjs`: `admin/users` с
+  `user_metadata: {name}` и `app_metadata: {company_name}`, временный пароль печатается один раз. Если триггер
+  отклонил вставку, GoTrue отвечает 500 «Database error creating new user».
 - **Триггер регистрации отложен до `COMMIT`** (`constraint trigger … initially deferred`). `admin.createUser`
   вставляет пользователя без `app_metadata` и дописывает её вторым запросом той же транзакции, поэтому обычный
   `AFTER INSERT` не видел `invite_code`. Отложенный триггер перечитывает строку при `COMMIT`, а его исключение
@@ -270,7 +292,7 @@ Realtime Broadcast из базы: триггеры вызывают `realtime.se
   - `020_foundation` — регистрация, метаданные (`role` и `company_id` игнорируются), `get_me`, видимость
     без профиля и после удаления;
   - `030_projects` … `070_realtime` — по этапам.
-- **Смоук** (`node supabase/tests/edge/smoke.mjs`, 34 проверки) — то, что SQL не проверит: демо-вход через
+- **Смоук** (`node supabase/tests/edge/smoke.mjs`, 37 проверок) — то, что SQL не проверит: демо-вход через
   GoTrue, Edge Functions (`join`: 201/404/409/400/429, подделанный `X-Forwarded-For`; `remove-member`: 204/404/403/400,
   401 без токена, с publishable-ключом вместо токена и с поддельным токеном,
   отказ в обновлении сессии и во входе после блокировки), загрузка в Storage и подписанные ссылки, подписка

@@ -36,7 +36,8 @@ begin
 end;
 $$;
 
--- Owner of a new company.
+-- Owner of a new company, the way the admin creates one (tool/create_owner.mjs):
+-- the company name in the app metadata, which only the server sets.
 create or replace function tests.new_owner(
   p_email text,
   p_name text default 'Директор',
@@ -46,7 +47,8 @@ returns uuid
 language sql
 set search_path = ''
 as $$
-  select tests.create_user(p_email, jsonb_build_object('name', p_name, 'company_name', p_company))
+  select tests.create_user(p_email, jsonb_build_object('name', p_name),
+                           jsonb_build_object('company_name', p_company))
 $$;
 
 -- A member of [p_company] with [p_role], bypassing invites: registers with a

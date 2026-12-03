@@ -75,10 +75,13 @@ void main() {
       expect(authRedirect(_signedOut, Routes.report('report-1')), Routes.login);
     });
 
-    test('lets a signed-out user stay on login, register and join', () {
+    test('lets a signed-out user stay on login and join', () {
       expect(authRedirect(_signedOut, Routes.login), isNull);
-      expect(authRedirect(_signedOut, Routes.register), isNull);
       expect(authRedirect(_signedOut, Routes.join), isNull);
+    });
+
+    test('sign-up is closed: an old /register link leads to login', () {
+      expect(authRedirect(_signedOut, '/register'), Routes.login);
     });
 
     for (final role in UserRole.values) {
@@ -86,10 +89,9 @@ void main() {
         final auth = _signedIn(role);
         final home = Routes.homeFor(role);
 
-        test('leaves splash, login, register and join for the role home', () {
+        test('leaves splash, login and join for the role home', () {
           expect(authRedirect(auth, Routes.splash), home);
           expect(authRedirect(auth, Routes.login), home);
-          expect(authRedirect(auth, Routes.register), home);
           expect(authRedirect(auth, Routes.join), home);
         });
 

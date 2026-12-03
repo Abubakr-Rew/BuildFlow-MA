@@ -15,7 +15,7 @@ https://api.buildflow.kg/v1
 
 ## Authentication
 
-Все запросы (кроме login/register) требуют заголовок:
+Все запросы (кроме login и join) требуют заголовок:
 
 ```
 Authorization: Bearer <token>
@@ -50,7 +50,10 @@ Authorization: Bearer <token>
 { "error": "Неверный email или пароль" }
 ```
 
-### POST /auth/register
+### POST /auth/register — закрыт
+
+**С 2026-12-03 регистрации нет:** компанию и директора заводит админ (`tool/create_owner.mjs`), остальные
+входят по коду приглашения (`POST /auth/join`). Ниже — прежний формат, для истории.
 
 ```json
 // Request
@@ -704,7 +707,7 @@ Authorization: Bearer <token>
 | 403 (в том числе чат, где пользователь больше не участник, и чужое или уже прикреплённое вложение) | `forbidden` |
 | 404 на `POST /auth/join` (код неизвестен, использован или истёк) | `invalidInviteCode` |
 | 404 на остальных запросах | `notFound` |
-| 409 (сейчас только `POST /auth/register` и `POST /auth/join`) | `emailTaken` |
+| 409 (сейчас только `POST /auth/join`) | `emailTaken` |
 | 429 (сейчас `POST /auth/join`, `POST /chats/:id/messages` и `POST /uploads`) | `tooManyRequests` |
 | 5xx | `server` |
 | Всё остальное | `unknown` |

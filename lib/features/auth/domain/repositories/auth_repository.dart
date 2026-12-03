@@ -11,14 +11,6 @@ abstract class AuthRepository {
     required String password,
   });
 
-  /// Register a new owner account and create a company.
-  Future<Result<User>> register({
-    required String email,
-    required String password,
-    required String name,
-    required String companyName,
-  });
-
   /// Register a member with an invite code. The role and company come from
   /// the code; an unknown, used or expired code is `invalidInviteCode`,
   /// a registered email is `emailTaken` (the code stays valid then).

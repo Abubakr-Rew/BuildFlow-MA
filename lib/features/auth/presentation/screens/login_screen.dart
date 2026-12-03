@@ -25,7 +25,7 @@ const _demoAccounts = [
   (UserRole.worker, 'worker1@buildflow.kg'),
 ];
 
-/// Login screen — email + password, links to register and to join by code.
+/// Login screen — email + password and a link to join by an invite code.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -157,16 +157,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       icon: Icons.login_rounded,
                     ),
                     const SizedBox(height: AppTheme.spacing16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(l10n.noAccount, style: theme.textTheme.bodyMedium),
-                        TextButton(
-                          onPressed: () => context.go(Routes.register),
-                          child: Text(l10n.registerButton),
-                        ),
-                      ],
-                    ),
                     TextButton(
                       onPressed: () => context.go(Routes.join),
                       child: Text(l10n.haveInviteCode),

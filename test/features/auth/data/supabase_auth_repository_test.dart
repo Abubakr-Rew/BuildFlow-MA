@@ -110,45 +110,6 @@ void main() {
     });
   });
 
-  group('register', () {
-    test('sends the name and company for the registration trigger', () async {
-      supabase
-        ..on('POST', '/auth/v1/signup', (_) => session())
-        ..rpc('get_me', _me);
-
-      final result = await repo.register(
-        email: 'owner@buildflow.kg',
-        password: '123456',
-        name: 'Асан Бекович',
-        companyName: 'СтройБишкек',
-      );
-
-      expect(result.value, _owner);
-      final signup = supabase.requestsTo('/auth/v1/signup').single.json;
-      expect(signup['data'], {
-        'name': 'Асан Бекович',
-        'company_name': 'СтройБишкек',
-      });
-    });
-
-    test('a taken email', () async {
-      supabase.on(
-        'POST',
-        '/auth/v1/signup',
-        (_) => FakeReply.auth(422, 'user_already_exists'),
-      );
-
-      final result = await repo.register(
-        email: 'owner@buildflow.kg',
-        password: '123456',
-        name: 'Асан',
-        companyName: 'Ко',
-      );
-
-      expect(result.failure.code, FailureCode.emailTaken);
-    });
-  });
-
   group('join', () {
     test('joins through the Edge Function and takes over its session',
         () async {

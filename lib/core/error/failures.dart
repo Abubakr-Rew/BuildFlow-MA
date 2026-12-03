@@ -16,7 +16,7 @@ enum FailureCode {
   /// Wrong email or password (login, 401).
   invalidCredentials,
 
-  /// An account with this email already exists (register or join, 409).
+  /// An account with this email already exists (join, 409).
   emailTaken,
 
   /// The invite code doesn't exist, was already used or has expired

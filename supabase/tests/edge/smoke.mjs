@@ -2,14 +2,16 @@
 // Against the local stack:
 //   npx supabase@2.122.0 start
 //   node supabase/tests/edge/smoke.mjs
-// Against the hosted project (URL and publishable key from the env file):
-//   node --env-file=env/cloud.env supabase/tests/edge/smoke.mjs
+// Against the hosted project (URL and publishable key from env/cloud.env,
+// the secret key for creating owners from env/admin.env, both not in git):
+//   node --env-file=env/cloud.env --env-file=env/admin.env supabase/tests/edge/smoke.mjs
 // Creates its own users with unique emails, so it can run any number of
 // times; on the hosted project they stay (companies «Смоук …», *@smoke.kg).
 // Exits with 1 if a check fails.
+import { execSync } from 'node:child_process';
 
 // The local stack's well-known publishable key (the same for every
-// `supabase start`). Only the publishable key: the app never has more.
+// `supabase start`). Everything the app does goes with the publishable key.
 const url = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY ?? 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
 if (!publishableKey.startsWith('sb_publishable_')) {
@@ -19,6 +21,26 @@ if (!publishableKey.startsWith('sb_publishable_')) {
 // The seed (supabase/seed.sql) is only in the local stack.
 const local = ['127.0.0.1', 'localhost', '10.0.2.2'].includes(new URL(url).hostname);
 console.log(`${url}${local ? '' : ' (hosted: no demo data)'}\n`);
+
+// Sign-up is closed: owners are created by the admin (tool/create_owner.mjs),
+// which needs the secret key. Locally it comes from the CLI; it is never
+// printed and never stored in the repository.
+function secretKey() {
+  if (process.env.SUPABASE_SECRET_KEY) return process.env.SUPABASE_SECRET_KEY;
+  if (!local) {
+    console.error('Creating owners needs SUPABASE_SECRET_KEY: pass --env-file=env/admin.env (see the header).');
+    process.exit(1);
+  }
+  const status = JSON.parse(
+    execSync('npx supabase@2.122.0 status -o json', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }),
+  );
+  return status.SECRET_KEY;
+}
+const adminKey = secretKey();
+if (!adminKey?.startsWith('sb_secret_')) {
+  console.error('SUPABASE_SECRET_KEY must be the secret key (sb_secret_…).');
+  process.exit(1);
+}
 
 const run = Date.now().toString(36);
 let failed = 0;
@@ -69,11 +91,22 @@ async function join(body, headers) {
 }
 const removeMember = (token, memberId) => call('/functions/v1/remove-member', { token, body: { memberId } });
 
-async function signUpOwner(email) {
-  const res = await call('/auth/v1/signup', {
-    body: { email, password: '123456', data: { name: 'Директор', company_name: `Смоук ${run}` } },
+// What tool/create_owner.mjs does: the admin API, the company name in the
+// app metadata. Then the owner signs in like anyone else.
+async function createOwner(email) {
+  const res = await call('/auth/v1/admin/users', {
+    headers: { apikey: adminKey, Authorization: `Bearer ${adminKey}` },
+    body: {
+      email,
+      password: '123456',
+      email_confirm: true,
+      user_metadata: { name: 'Директор' },
+      app_metadata: { company_name: `Смоук ${run}` },
+    },
   });
-  return res.data?.access_token;
+  if (res.status !== 200) return { created: res };
+  const signedIn = await call('/auth/v1/token?grant_type=password', { body: { email, password: '123456' } });
+  return { created: res, token: signedIn.data?.access_token };
 }
 
 async function invite(ownerToken, role) {
@@ -106,10 +139,33 @@ if (local) {
   console.log('skip demo data: the seed is not pushed to the hosted project');
 }
 
-// ── Join ─────────────────────────────────────────────────────
+// ── Closed sign-up ───────────────────────────────────────────
 
-const ownerToken = await signUpOwner(`owner-${run}@smoke.kg`);
-check('owner signs up', !!ownerToken);
+const selfSignUp = await call('/auth/v1/signup', {
+  body: { email: `self-${run}@smoke.kg`, password: '123456', data: { name: 'Сам', company_name: `Сам ${run}` } },
+});
+check('sign-up is closed: /auth/v1/signup is refused',
+  selfSignUp.status >= 400 && !selfSignUp.data?.access_token, selfSignUp);
+
+const noCompany = await call('/auth/v1/admin/users', {
+  headers: { apikey: adminKey, Authorization: `Bearer ${adminKey}` },
+  body: {
+    email: `nocompany-${run}@smoke.kg`, password: '123456', email_confirm: true,
+    // In the user metadata, as a self sign-up would put it: creates nothing.
+    user_metadata: { name: 'Без компании', company_name: `Чужая ${run}` },
+  },
+});
+check('even the admin API creates no owner without company_name in app metadata',
+  noCompany.status >= 400, noCompany);
+
+const owner = await createOwner(`owner-${run}@smoke.kg`);
+const ownerToken = owner.token;
+check('the admin creates an owner with the company; the owner signs in', !!ownerToken, owner.created);
+const ownerMe = (await rpc('get_me', ownerToken)).data;
+check('the owner has the new company',
+  ownerMe?.user?.role === 'owner' && ownerMe?.company?.name === `Смоук ${run}`, ownerMe);
+
+// ── Join ─────────────────────────────────────────────────────
 
 const code = await invite(ownerToken, 'worker');
 const joinBody = (email, inviteCode) => ({ email, password: '123456', name: 'Новый Строитель', inviteCode });

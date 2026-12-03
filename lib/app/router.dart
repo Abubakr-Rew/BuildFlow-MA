@@ -7,7 +7,6 @@ import 'package:buildflow/features/auth/domain/entities/user.dart';
 import 'package:buildflow/features/auth/presentation/providers/auth_provider.dart';
 import 'package:buildflow/features/auth/presentation/screens/join_screen.dart';
 import 'package:buildflow/features/auth/presentation/screens/login_screen.dart';
-import 'package:buildflow/features/auth/presentation/screens/register_screen.dart';
 import 'package:buildflow/features/auth/presentation/screens/splash_screen.dart';
 import 'package:buildflow/features/chat/presentation/providers/chat_provider.dart';
 import 'package:buildflow/features/chat/presentation/screens/chat_list_screen.dart';
@@ -42,7 +41,7 @@ String? authRedirect(AuthState auth, String path) {
 
   final user = auth.user;
   final isAuthPage =
-      path == Routes.login || path == Routes.register || path == Routes.join;
+      path == Routes.login || path == Routes.join;
   if (user == null) return isAuthPage ? null : Routes.login;
   if (isSplash || isAuthPage) return Routes.homeFor(user.role);
 
@@ -86,10 +85,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.login,
         pageBuilder: (_, state) =>
             NoTransitionPage(key: state.pageKey, child: const LoginScreen()),
-      ),
-      GoRoute(
-        path: Routes.register,
-        builder: (_, __) => const RegisterScreen(),
       ),
       GoRoute(
         path: Routes.join,

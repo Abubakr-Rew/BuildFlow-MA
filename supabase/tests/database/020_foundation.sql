@@ -1,6 +1,6 @@
 -- Registration trigger, get_me, visibility of companies and profiles.
 begin;
-select plan(19);
+select plan(21);
 
 -- ── Registration ─────────────────────────────────────────────
 
@@ -11,15 +11,16 @@ select results_eq(
      from public.profiles p join public.companies c on c.id = p.company_id
      where p.id = $$ || quote_literal(:'owner') || $$::uuid $$,
   $$ values ('owner', 'Асан Бекович', 'owner@test.kg', 'СтройБишкек') $$,
-  'sign-up with company_name creates the company and its owner, email in lower case'
+  'an owner created with company_name in app metadata gets the company, email in lower case'
 );
 
 -- Role and company never come from metadata.
 select tests.new_owner('other@test.kg', 'Другой', 'Другая') as other \gset
 
 select tests.create_user('sneaky@test.kg', jsonb_build_object(
-  'name', 'Хитрый', 'company_name', 'Своя',
-  'role', 'worker', 'company_id', tests.company_of(:'other'))) as sneaky \gset
+  'name', 'Хитрый',
+  'role', 'worker', 'company_id', tests.company_of(:'other')),
+  '{"company_name": "Своя"}') as sneaky \gset
 
 select results_eq(
   $$ select p.role::text, p.company_id <> tests.company_of($$ || quote_literal(:'other') || $$)
@@ -29,8 +30,8 @@ select results_eq(
 );
 
 select tests.create_user('sneaky2@test.kg',
-  jsonb_build_object('name', 'Хитрый', 'company_name', 'Своя'),
-  jsonb_build_object('role', 'foreman', 'company_id', tests.company_of(:'other'))) as sneaky2 \gset
+  jsonb_build_object('name', 'Хитрый'),
+  jsonb_build_object('company_name', 'Своя', 'role', 'foreman', 'company_id', tests.company_of(:'other'))) as sneaky2 \gset
 
 select results_eq(
   $$ select p.role::text, p.company_id <> tests.company_of($$ || quote_literal(:'other') || $$)
@@ -40,13 +41,13 @@ select results_eq(
 );
 
 select is(
-  tests.error_of($$ select tests.create_user('noname@test.kg', '{"company_name": "Х"}') $$),
+  tests.error_of($$ select tests.create_user('noname@test.kg', '{}', '{"company_name": "Х"}') $$),
   'PT400 name_required',
   'sign-up without a name is rejected'
 );
 
 select is(
-  tests.error_of($$ select tests.create_user('blank@test.kg', '{"name": "  ", "company_name": "Х"}') $$),
+  tests.error_of($$ select tests.create_user('blank@test.kg', '{"name": "  "}', '{"company_name": "Х"}') $$),
   'PT400 name_required',
   'a blank name counts as none'
 );
@@ -57,6 +58,19 @@ select is(
   'sign-up with neither a company name nor an invite code is rejected'
 );
 
+-- Closed sign-up: a company name in the user metadata, which a self sign-up
+-- controls, creates no company.
+select is(
+  tests.error_of($$ select tests.create_user('selfowner@test.kg', '{"name": "Имя", "company_name": "Чужая"}') $$),
+  'PT400 company_name_required',
+  'a company name in user metadata creates no company: a self sign-up is rejected'
+);
+select is(
+  (select count(*)::int from public.companies where name = 'Чужая'),
+  0,
+  'and leaves no company behind'
+);
+
 -- Only the server sets app metadata; an invite code in user metadata means nothing.
 select is(
   tests.error_of($$ select tests.create_user('selfinvite@test.kg', '{"name": "Имя", "invite_code": "ABC234"}') $$),
@@ -65,7 +79,7 @@ select is(
 );
 
 select is(
-  (select count(*)::int from auth.users where email in ('noname@test.kg', 'nocompany@test.kg', 'selfinvite@test.kg')),
+  (select count(*)::int from auth.users where email in ('noname@test.kg', 'nocompany@test.kg', 'selfinvite@test.kg', 'selfowner@test.kg')),
   0,
   'a rejected sign-up leaves no auth user'
 );
