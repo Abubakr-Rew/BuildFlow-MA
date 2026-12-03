@@ -20,6 +20,11 @@ void main() {
       expect(result, '09:05');
     });
 
+    test('weekdayDayMonth names the day with a capital letter', () {
+      final dt = DateTime(2026, 12, 3, 9, 5); // a Thursday
+      expect(DateFormatter.weekdayDayMonth(dt), 'Четверг, 3 декабря');
+    });
+
     test('relative returns today label', () {
       final today = DateFormatter.toDateOnly(DateTime.now());
       expect(

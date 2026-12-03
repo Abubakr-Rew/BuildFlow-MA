@@ -33,11 +33,16 @@ abstract final class DateFormatter {
   static final _time = DateFormat('HH:mm', 'ru');
   static final _full = DateFormat('d MMMM y, HH:mm', 'ru');
   static final _weekday = DateFormat('E', 'ru');
+  static final _weekdayDayMonth = DateFormat('EEEE, d MMMM', 'ru');
 
   static String dayMonth(DateTime date) => _dayMonth.format(local(date));
   static String dayMonthYear(DateTime date) =>
       _dayMonthYear.format(local(date));
   static String time(DateTime date) => _time.format(local(date));
+
+  /// «Четверг, 4 декабря» — the day a daily report belongs to.
+  static String weekdayDayMonth(DateTime date) =>
+      _capitalized(_weekdayDayMonth.format(local(date)));
 
   /// Length of a voice note: «0:42», «4:59», «12:05».
   static String duration(Duration d) {

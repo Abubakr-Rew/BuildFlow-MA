@@ -10,6 +10,9 @@ import 'package:buildflow/features/projects/domain/entities/project_changes.dart
 import 'package:buildflow/features/projects/domain/entities/project_status.dart';
 import 'package:buildflow/features/projects/presentation/providers/project_provider.dart';
 import 'package:buildflow/features/projects/presentation/screens/project_list_screen.dart';
+import 'package:buildflow/features/reports/data/fake_report_repository.dart';
+import 'package:buildflow/features/reports/domain/entities/report.dart';
+import 'package:buildflow/features/reports/presentation/providers/report_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,6 +45,16 @@ class _ReadOnlyProjects extends FakeProjectRepository {
     ProjectChanges changes,
   ) async =>
       Err(failure);
+}
+
+// No reports at all, so no project has one today whatever the clock says.
+class _NoReports extends FakeReportRepository {
+  @override
+  Future<Result<List<Report>>> getReports() async => const Success([]);
+
+  @override
+  Future<Result<List<Report>>> getReportsByProject(String projectId) async =>
+      const Success([]);
 }
 
 void main() {
@@ -110,27 +123,32 @@ void main() {
 
       await tester.pump(const Duration(seconds: 5)); // let the snackbar go
     });
-  });
-  group('greetingFor', () {
-    test('switches at 5, 12, 18 and midnight, with the first name', () {
-      final expected = {
-        0: l10n.greetingNight('Асан'),
-        4: l10n.greetingNight('Асан'),
-        5: l10n.greetingMorning('Асан'),
-        11: l10n.greetingMorning('Асан'),
-        12: l10n.greetingDay('Асан'),
-        17: l10n.greetingDay('Асан'),
-        18: l10n.greetingEvening('Асан'),
-        23: l10n.greetingEvening('Асан'),
-      };
-      for (final MapEntry(key: hour, value: greeting) in expected.entries) {
-        expect(
-          greetingFor(l10n, ' Асан  Бекович', hour),
-          greeting,
-          reason: 'hour $hour',
-        );
-      }
-      expect(l10n.greetingNight('Асан'), 'Доброй ночи, Асан');
+
+    testWidgets('the day summary names the projects without a report', (
+      tester,
+    ) async {
+      await pumpTestApp(
+        tester,
+        const ProjectListScreen(),
+        overrides: [
+          currentUserProvider.overrideWithValue(_owner),
+          reportRepositoryProvider.overrideWithValue(_NoReports()),
+        ],
+      );
+      // Reports load after the projects they are filtered by.
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+
+      // Two of the seeded projects are active; paused and finished ones
+      // owe no report.
+      expect(find.text('${l10n.summaryReportsSent}: 0/2'), findsOneWidget);
+      expect(
+        find.text(
+          '${l10n.noReportForToday}: '
+          'ЖК «Ала-Тоо Резиденс», Коттеджный посёлок «Горный»',
+        ),
+        findsOneWidget,
+      );
     });
   });
 }

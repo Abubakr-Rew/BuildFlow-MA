@@ -542,29 +542,8 @@
   "reportsCount": "Отчётов",
   "@reportsCount": {"description": "Reports count label"},
 
-  "greetingMorning": "Доброе утро, {name}",
-  "@greetingMorning": {"description": "Greeting above the projects title, 5:00–11:59", "placeholders": {"name": {"type": "String"}}},
-
-  "greetingDay": "Добрый день, {name}",
-  "@greetingDay": {"description": "Greeting above the projects title, 12:00–17:59", "placeholders": {"name": {"type": "String"}}},
-
-  "greetingEvening": "Добрый вечер, {name}",
-  "@greetingEvening": {"description": "Greeting above the projects title, 18:00–23:59", "placeholders": {"name": {"type": "String"}}},
-
-  "greetingNight": "Доброй ночи, {name}",
-  "@greetingNight": {"description": "Greeting above the projects title, 0:00–4:59", "placeholders": {"name": {"type": "String"}}},
-
   "summaryReportsSent": "Отчётов сдано",
   "@summaryReportsSent": {"description": "Day summary: active projects with a report today out of all active"},
-
-  "summaryNewPhotos": "Новых фото",
-  "@summaryNewPhotos": {"description": "Day summary: photos in today's reports"},
-
-  "summaryActiveProjects": "Объектов в работе",
-  "@summaryActiveProjects": {"description": "Day summary: active projects"},
-
-  "summaryWithoutReport": "{count} без отчёта",
-  "@summaryWithoutReport": {"description": "Day summary badge: active projects without a report today", "placeholders": {"count": {"type": "int"}}},
 
   "filterAll": "Все",
   "@filterAll": {"description": "Project filter chip: all statuses"},

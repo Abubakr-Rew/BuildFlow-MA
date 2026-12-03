@@ -15,8 +15,8 @@ import 'package:buildflow/core/widgets/bf_text_field.dart';
 import 'package:buildflow/core/widgets/empty_state.dart';
 import 'package:buildflow/core/widgets/error_state.dart';
 import 'package:buildflow/core/widgets/loading_shimmer.dart';
+import 'package:buildflow/core/widgets/photo_thumbnail.dart';
 import 'package:buildflow/core/widgets/screen_header.dart';
-import 'package:buildflow/core/widgets/status_badge.dart';
 import 'package:buildflow/features/auth/presentation/providers/auth_provider.dart';
 import 'package:buildflow/features/projects/domain/entities/project.dart';
 import 'package:buildflow/features/projects/domain/entities/project_status.dart';
@@ -27,19 +27,6 @@ import 'package:buildflow/features/team/presentation/providers/team_provider.dar
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
-/// Greeting by the hour (0–23) with the first name: «Доброе утро» 5–11,
-/// «Добрый день» 12–17, «Добрый вечер» 18–23, «Доброй ночи» 0–4.
-@visibleForTesting
-String greetingFor(AppLocalizations l10n, String fullName, int hour) {
-  final name = fullName.trim().split(RegExp(r'\s+')).first;
-  return switch (hour) {
-    >= 5 && < 12 => l10n.greetingMorning(name),
-    >= 12 && < 18 => l10n.greetingDay(name),
-    >= 18 => l10n.greetingEvening(name),
-    _ => l10n.greetingNight(name),
-  };
-}
 
 /// Project list — all projects for a director, assigned ones otherwise.
 class ProjectListScreen extends ConsumerStatefulWidget {
@@ -75,9 +62,8 @@ class _ProjectListScreenState extends ConsumerState<ProjectListScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ScreenHeader(
-              overline: user == null
-                  ? null
-                  : greetingFor(l10n, user.name, DateTime.now().hour),
+              // Reports are daily, so the day is the useful context here.
+              overline: DateFormatter.weekdayDayMonth(DateTime.now()),
               title: l10n.projectsTitle,
               // Directors search people from the team tab; the other roles
               // have none.
@@ -125,13 +111,12 @@ class _ProjectListScreenState extends ConsumerState<ProjectListScreen> {
                         96, // keep the last card above the FAB
                       ),
                       children: [
-                        const _DaySummaryCard(),
-                        const SizedBox(height: AppTheme.spacing12),
+                        _DaySummary(projects: list),
                         _StatusFilter(
                           selected: _filter,
                           onSelected: (s) => setState(() => _filter = s),
                         ),
-                        const SizedBox(height: AppTheme.spacing12),
+                        const SizedBox(height: AppTheme.spacing16),
                         for (final project in shown) ...[
                           _ProjectCard(project: project),
                           const SizedBox(height: AppTheme.cardGap),
@@ -159,8 +144,12 @@ class _ProjectListScreenState extends ConsumerState<ProjectListScreen> {
 
 // ── Day summary ───────────────────────────────────────────────
 
-class _DaySummaryCard extends ConsumerWidget {
-  const _DaySummaryCard();
+/// One line on today's reports and, when some are missing, which active
+/// projects still owe one: the only thing a director acts on here.
+class _DaySummary extends ConsumerWidget {
+  const _DaySummary({required this.projects});
+
+  final List<Project> projects;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -168,85 +157,47 @@ class _DaySummaryCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final t = context.bfTheme;
     final summary = ref.watch(daySummaryProvider).valueOrNull;
-    if (summary == null) return const SizedBox.shrink();
+    if (summary == null || summary.activeProjects == 0) {
+      return const SizedBox(height: AppTheme.spacing4);
+    }
 
-    final missing = summary.activeProjects - summary.reportsSent;
+    final missing = [
+      for (final p in projects)
+        if (p.status.isActive &&
+            ref.watch(todayReportTimeProvider(p.id)) == null)
+          p.name,
+    ];
+    final allSent = missing.isEmpty;
 
-    return BfCard(
-      color: t.graphite,
-      padding: const EdgeInsets.all(AppTheme.spacing16),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppTheme.spacing16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  '${l10n.today}, ${DateFormatter.dayMonth(DateTime.now())}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: t.onGraphiteSecondary,
-                  ),
+              if (allSent) ...[
+                Icon(Icons.check_circle_rounded, size: 20, color: t.active.fg),
+                const SizedBox(width: AppTheme.spacing8),
+              ],
+              Text(
+                '${l10n.summaryReportsSent}: '
+                '${summary.reportsSent}/${summary.activeProjects}',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontFeatures: AppTextTheme.tabular,
                 ),
-              ),
-              if (missing > 0)
-                StatusBadge(
-                  label: l10n.summaryWithoutReport(missing),
-                  tone: StatusTone.accent,
-                ),
-            ],
-          ),
-          const SizedBox(height: AppTheme.spacing12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _SummaryStat(
-                value: '${summary.reportsSent}/${summary.activeProjects}',
-                label: l10n.summaryReportsSent,
-              ),
-              _SummaryStat(
-                value: '${summary.newPhotos}',
-                label: l10n.summaryNewPhotos,
-              ),
-              _SummaryStat(
-                value: '${summary.activeProjects}',
-                label: l10n.summaryActiveProjects,
               ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SummaryStat extends StatelessWidget {
-  const _SummaryStat({required this.value, required this.label});
-
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final t = context.bfTheme;
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            value,
-            style: theme.textTheme.headlineMedium?.copyWith(
-              color: t.onGraphite,
-              fontFeatures: AppTextTheme.tabular,
+          if (!allSent) ...[
+            const SizedBox(height: AppTheme.spacing4),
+            Text(
+              '${l10n.noReportForToday}: ${missing.join(', ')}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(color: t.danger.fg),
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: t.onGraphiteSecondary,
-            ),
-          ),
+          ],
         ],
       ),
     );
@@ -291,8 +242,14 @@ class _StatusFilter extends StatelessWidget {
 
 // ── Project card ──────────────────────────────────────────────
 
+/// Latest photo, name and address; readiness; team and today's report.
+///
+/// The status badge shows only off the usual course (paused, finished):
+/// «in progress» on every card would be noise.
 class _ProjectCard extends ConsumerWidget {
   const _ProjectCard({required this.project});
+
+  static const _thumbSize = 56.0;
 
   final Project project;
 
@@ -306,11 +263,11 @@ class _ProjectCard extends ConsumerWidget {
         .map((id) => members.where((m) => m.userId == id).firstOrNull?.name)
         .nonNulls
         .toList();
+    final cover = ref.watch(projectCoverProvider(project.id));
     final reportTime = ref.watch(todayReportTimeProvider(project.id));
     final reportsLoaded = ref.watch(reportsProvider).hasValue;
-    final secondary = theme.textTheme.bodySmall?.copyWith(
-      color: t.textSecondary,
-    );
+    final missingReport =
+        project.status.isActive && reportsLoaded && reportTime == null;
 
     return BfCard(
       onTap: () => context.push(Routes.project(project.id)),
@@ -318,70 +275,90 @@ class _ProjectCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(
+                  BuildFlowThemeExtension.photoRadius,
+                ),
+                child: SizedBox.square(
+                  dimension: _thumbSize,
+                  child: cover == null
+                      ? ColoredBox(
+                          color: t.muted,
+                          child: Icon(
+                            Icons.construction_rounded,
+                            size: 24,
+                            color: t.textTertiary,
+                          ),
+                        )
+                      : PhotoImage(url: cover, iconSize: 24),
+                ),
+              ),
+              const SizedBox(width: AppTheme.spacing12),
               Expanded(
-                child: Text(project.name, style: theme.textTheme.titleMedium),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      project.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      project.address,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: t.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(width: AppTheme.spacing8),
-              ProjectStatusBadge(status: project.status),
-            ],
-          ),
-          const SizedBox(height: AppTheme.spacing4),
-          Row(
-            children: [
-              Icon(
-                Icons.location_on_outlined,
-                size: 16,
-                color: t.textSecondary,
-              ),
-              const SizedBox(width: 4),
-              Expanded(child: Text(project.address, style: secondary)),
+              if (!project.status.isActive) ...[
+                const SizedBox(width: AppTheme.spacing8),
+                ProjectStatusBadge(status: project.status),
+              ],
             ],
           ),
           const SizedBox(height: AppTheme.spacing16),
           Row(
             children: [
-              Expanded(child: Text(l10n.progressLabel, style: secondary)),
-              Text(
-                l10n.percentValue(project.progress),
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontFeatures: AppTextTheme.tabular,
+              Expanded(child: BfProgressBar(percent: project.progress)),
+              const SizedBox(width: AppTheme.spacing12),
+              Semantics(
+                label: l10n.progressLabel,
+                child: Text(
+                  l10n.percentValue(project.progress),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontFeatures: AppTextTheme.tabular,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          BfProgressBar(percent: project.progress),
-          if (team.isNotEmpty || reportTime != null) ...[
-            const SizedBox(height: AppTheme.spacing16),
+          if (team.isNotEmpty || reportTime != null || missingReport) ...[
+            const SizedBox(height: AppTheme.spacing12),
             Row(
               children: [
-                AvatarStack(names: team),
+                if (team.isNotEmpty) AvatarStack(names: team),
                 const Spacer(),
-                if (reportTime != null) ...[
-                  Icon(
-                    Icons.check_circle_rounded,
-                    size: 16,
+                if (reportTime != null)
+                  _ReportLine(
+                    icon: Icons.check_circle_rounded,
+                    label: l10n.reportAt(DateFormatter.time(reportTime)),
                     color: t.active.fg,
+                  )
+                else if (missingReport)
+                  _ReportLine(
+                    icon: Icons.error_outline_rounded,
+                    label: l10n.noReportForToday,
+                    color: t.danger.fg,
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    l10n.reportAt(DateFormatter.time(reportTime)),
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: t.active.fg,
-                      fontFeatures: AppTextTheme.tabular,
-                    ),
-                  ),
-                ],
               ],
             ),
-          ],
-          if (project.status.isActive &&
-              reportsLoaded &&
-              reportTime == null) ...[
-            const SizedBox(height: AppTheme.spacing12),
-            _NoReportPlate(label: l10n.noReportForToday),
           ],
         ],
       ),
@@ -389,39 +366,33 @@ class _ProjectCard extends ConsumerWidget {
   }
 }
 
-class _NoReportPlate extends StatelessWidget {
-  const _NoReportPlate({required this.label});
+/// Today's report on a project card: sent at a time, or missing.
+class _ReportLine extends StatelessWidget {
+  const _ReportLine({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
 
+  final IconData icon;
   final String label;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final danger = context.bfTheme.danger;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppTheme.spacing12,
-        vertical: 10,
-      ),
-      decoration: BoxDecoration(
-        color: danger.bg,
-        borderRadius: BorderRadius.circular(
-          BuildFlowThemeExtension.photoRadius,
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: color),
+        const SizedBox(width: AppTheme.spacing4),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: color,
+                fontFeatures: AppTextTheme.tabular,
+              ),
         ),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.error_outline_rounded, size: 18, color: danger.fg),
-          const SizedBox(width: AppTheme.spacing8),
-          Expanded(
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.labelMedium
-                  ?.copyWith(color: danger.fg),
-            ),
-          ),
-        ],
-      ),
+      ],
     );
   }
 }

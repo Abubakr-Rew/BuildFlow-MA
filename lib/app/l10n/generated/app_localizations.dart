@@ -1114,53 +1114,11 @@ abstract class AppLocalizations {
   /// **'Отчётов'**
   String get reportsCount;
 
-  /// Greeting above the projects title, 5:00–11:59
-  ///
-  /// In ru, this message translates to:
-  /// **'Доброе утро, {name}'**
-  String greetingMorning(String name);
-
-  /// Greeting above the projects title, 12:00–17:59
-  ///
-  /// In ru, this message translates to:
-  /// **'Добрый день, {name}'**
-  String greetingDay(String name);
-
-  /// Greeting above the projects title, 18:00–23:59
-  ///
-  /// In ru, this message translates to:
-  /// **'Добрый вечер, {name}'**
-  String greetingEvening(String name);
-
-  /// Greeting above the projects title, 0:00–4:59
-  ///
-  /// In ru, this message translates to:
-  /// **'Доброй ночи, {name}'**
-  String greetingNight(String name);
-
   /// Day summary: active projects with a report today out of all active
   ///
   /// In ru, this message translates to:
   /// **'Отчётов сдано'**
   String get summaryReportsSent;
-
-  /// Day summary: photos in today's reports
-  ///
-  /// In ru, this message translates to:
-  /// **'Новых фото'**
-  String get summaryNewPhotos;
-
-  /// Day summary: active projects
-  ///
-  /// In ru, this message translates to:
-  /// **'Объектов в работе'**
-  String get summaryActiveProjects;
-
-  /// Day summary badge: active projects without a report today
-  ///
-  /// In ru, this message translates to:
-  /// **'{count} без отчёта'**
-  String summaryWithoutReport(int count);
 
   /// Project filter chip: all statuses
   ///

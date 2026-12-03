@@ -3,7 +3,7 @@ import 'package:buildflow/app/theme/theme_extensions.dart';
 import 'package:flutter/material.dart';
 
 /// Large title of a bottom-navigation tab: an optional small [overline]
-/// (greeting, date) above a 30/w800 [title], [actions] on the right.
+/// (the date) above a 30/w700 [title], [actions] on the right.
 ///
 /// Tab screens use it instead of an AppBar; screens pushed over the
 /// navigation keep a regular AppBar.

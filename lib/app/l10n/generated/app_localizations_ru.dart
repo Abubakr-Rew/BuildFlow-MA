@@ -547,38 +547,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get reportsCount => 'Отчётов';
 
   @override
-  String greetingMorning(String name) {
-    return 'Доброе утро, $name';
-  }
-
-  @override
-  String greetingDay(String name) {
-    return 'Добрый день, $name';
-  }
-
-  @override
-  String greetingEvening(String name) {
-    return 'Добрый вечер, $name';
-  }
-
-  @override
-  String greetingNight(String name) {
-    return 'Доброй ночи, $name';
-  }
-
-  @override
   String get summaryReportsSent => 'Отчётов сдано';
-
-  @override
-  String get summaryNewPhotos => 'Новых фото';
-
-  @override
-  String get summaryActiveProjects => 'Объектов в работе';
-
-  @override
-  String summaryWithoutReport(int count) {
-    return '$count без отчёта';
-  }
 
   @override
   String get filterAll => 'Все';

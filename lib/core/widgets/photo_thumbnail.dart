@@ -184,7 +184,19 @@ class _StoragePhotoState extends ConsumerState<_StoragePhoto> {
               ),
             ),
           ),
-        null => ColoredBox(color: t.muted),
+        // Still downloading: a still photo mark rather than an empty tile,
+        // so a slow network doesn't look like a missing photo. Not a
+        // spinner: a dozen of them in a report list would only add noise.
+        null => ColoredBox(
+            color: t.muted,
+            child: Center(
+              child: Icon(
+                Icons.photo_rounded,
+                size: min(widget.iconSize, 32),
+                color: t.textTertiary.withValues(alpha: 0.5),
+              ),
+            ),
+          ),
       },
     );
   }
