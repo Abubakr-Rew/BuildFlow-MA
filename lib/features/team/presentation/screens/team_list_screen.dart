@@ -57,7 +57,7 @@ class _TeamListScreenState extends ConsumerState<TeamListScreen> {
         // alive: two default hero tags break every page transition.
         heroTag: null,
         onPressed: _invite,
-        icon: const Icon(Icons.person_add),
+        icon: const Icon(Icons.person_add_rounded),
         label: Text(l10n.inviteMember),
       ),
       body: SafeArea(
@@ -301,7 +301,7 @@ class _TeamListScreenState extends ConsumerState<TeamListScreen> {
                           SnackBar(content: Text(l10n.codeCopied)),
                         );
                       },
-                      icon: const Icon(Icons.copy),
+                      icon: const Icon(Icons.copy_rounded),
                       tooltip: l10n.copy,
                     ),
                   ],
@@ -369,7 +369,7 @@ class _MemberCard extends StatelessWidget {
                     value: true,
                     child: Row(
                       children: [
-                        Icon(Icons.person_remove, color: scheme.error),
+                        Icon(Icons.person_remove_rounded, color: scheme.error),
                         const SizedBox(width: 12),
                         Text(l10n.removeMember),
                       ],

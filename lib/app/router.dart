@@ -185,17 +185,17 @@ class _RoleShell extends ConsumerWidget {
 
     final projects = BfNavItem(
       icon: Icons.construction_outlined,
-      selectedIcon: Icons.construction,
+      selectedIcon: Icons.construction_rounded,
       label: l10n.navProjects,
     );
     final reports = BfNavItem(
       icon: Icons.article_outlined,
-      selectedIcon: Icons.article,
+      selectedIcon: Icons.article_rounded,
       label: l10n.navReports,
     );
     final profile = BfNavItem(
       icon: Icons.person_outlined,
-      selectedIcon: Icons.person,
+      selectedIcon: Icons.person_rounded,
       label: l10n.navProfile,
     );
     final chats = BfNavItem(
@@ -210,7 +210,7 @@ class _RoleShell extends ConsumerWidget {
           projects,
           BfNavItem(
             icon: Icons.group_outlined,
-            selectedIcon: Icons.group,
+            selectedIcon: Icons.group_rounded,
             label: l10n.navTeam,
           ),
           chats,

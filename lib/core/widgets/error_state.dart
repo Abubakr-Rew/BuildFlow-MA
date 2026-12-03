@@ -54,7 +54,7 @@ class ErrorState extends StatelessWidget {
             BfButton(
               label: retryLabel ?? AppLocalizations.of(context).retry,
               onPressed: onRetry,
-              icon: Icons.refresh,
+              icon: Icons.refresh_rounded,
               variant: BfButtonVariant.outline,
             ),
           ],

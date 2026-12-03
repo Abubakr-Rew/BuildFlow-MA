@@ -39,7 +39,7 @@ class UnreadBadge extends StatelessWidget {
         style: TextStyle(
           color: t.onAccent,
           fontSize: 11,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           height: 1,
           fontFeatures: AppTextTheme.tabular,
         ),

@@ -94,7 +94,7 @@ class _PeopleSearchScreenState extends ConsumerState<PeopleSearchScreen> {
               label: l10n.searchPeopleField,
               controller: _controller,
               autofocus: true,
-              prefixIcon: Icons.search,
+              prefixIcon: Icons.search_rounded,
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.search,
               onChanged: _onChanged,
@@ -102,7 +102,7 @@ class _PeopleSearchScreenState extends ConsumerState<PeopleSearchScreen> {
                   ? null
                   : IconButton(
                       tooltip: l10n.clearSearch,
-                      icon: const Icon(Icons.close),
+                      icon: const Icon(Icons.close_rounded),
                       onPressed: _clear,
                     ),
             ),

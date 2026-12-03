@@ -235,7 +235,7 @@ class _SpeedButton extends StatelessWidget {
             label,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: color,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   fontFeatures: AppTextTheme.tabular,
                 ),
           ),

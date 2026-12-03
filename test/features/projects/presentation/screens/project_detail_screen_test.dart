@@ -85,7 +85,7 @@ void main() {
         )
         .enabled;
 
-    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.tap(find.byIcon(Icons.more_vert_rounded));
     await tester.pumpAndSettle();
     await tester.tap(
       find.widgetWithText(
@@ -136,7 +136,7 @@ void main() {
         )
         .enabled;
 
-    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.tap(find.byIcon(Icons.more_vert_rounded));
     await tester.pumpAndSettle();
     await tester.tap(find.text(l10n.changeProgress));
     await tester.pumpAndSettle();

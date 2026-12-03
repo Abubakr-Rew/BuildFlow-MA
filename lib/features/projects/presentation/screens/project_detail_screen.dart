@@ -217,7 +217,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen>
       ],
       child: const BfIconButtonSurface(
         translucent: true,
-        child: _HeaderIcon(Icons.more_vert),
+        child: _HeaderIcon(Icons.more_vert_rounded),
       ),
     );
   }
@@ -630,7 +630,7 @@ class _TeamTab extends ConsumerWidget {
                         builder: (_) => _EditTeamSheet(project: project),
                       )
                     : null,
-                icon: const Icon(Icons.edit, size: 18),
+                icon: const Icon(Icons.edit_rounded, size: 18),
                 label: Text(l10n.editTeam),
               ),
           ],

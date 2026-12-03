@@ -66,7 +66,7 @@ class _ProjectListScreenState extends ConsumerState<ProjectListScreen> {
               heroTag: null, // shares the shell with the team tab's FAB
               tooltip: l10n.addProject,
               onPressed: () => _showCreateSheet(context),
-              child: const Icon(Icons.add, size: 28),
+              child: const Icon(Icons.add_rounded, size: 28),
             )
           : null,
       body: SafeArea(
@@ -500,7 +500,7 @@ class _CreateProjectSheetState extends ConsumerState<_CreateProjectSheet> {
               controller: _nameController,
               autofocus: true,
               textInputAction: TextInputAction.next,
-              prefixIcon: Icons.construction,
+              prefixIcon: Icons.construction_rounded,
               validator: (v) => v == null || v.trim().isEmpty
                   ? l10n.validationProjectName
                   : null,
@@ -512,7 +512,7 @@ class _CreateProjectSheetState extends ConsumerState<_CreateProjectSheet> {
               controller: _addressController,
               textInputAction: TextInputAction.done,
               onFieldSubmitted: (_) => _save(),
-              prefixIcon: Icons.location_on,
+              prefixIcon: Icons.location_on_rounded,
               validator: (v) => v == null || v.trim().isEmpty
                   ? l10n.validationProjectAddress
                   : null,

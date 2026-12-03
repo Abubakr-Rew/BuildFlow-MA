@@ -1,11 +1,12 @@
 import 'package:buildflow/app/theme/theme_extensions.dart';
 import 'package:flutter/material.dart';
 
-/// Accent progress bar on a muted track. [percent] is 0–100.
+/// Neutral progress bar on a muted track: readiness is information, not
+/// an action, so it stays out of the accent. [percent] is 0–100.
 class BfProgressBar extends StatelessWidget {
   const BfProgressBar({
     required this.percent,
-    this.height = 8,
+    this.height = 6,
     super.key,
   });
 
@@ -30,7 +31,7 @@ class BfProgressBar extends StatelessWidget {
                 widthFactor: percent.clamp(0, 100) / 100,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: t.accent,
+                    color: t.textPrimary,
                     borderRadius: BorderRadius.circular(height),
                   ),
                 ),

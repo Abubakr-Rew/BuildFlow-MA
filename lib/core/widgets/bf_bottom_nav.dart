@@ -84,7 +84,7 @@ class _NavTab extends StatelessWidget {
     final t = context.bfTheme;
     final labelStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
           color: selected ? t.textPrimary : t.textSecondary,
-          fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
         );
 
     final Widget icon;
@@ -105,13 +105,13 @@ class _NavTab extends StatelessWidget {
         width: 52,
         height: 30,
         decoration: ShapeDecoration(
-          color: selected ? t.accent : Colors.transparent,
+          color: selected ? t.chipSelected : Colors.transparent,
           shape: const StadiumBorder(),
         ),
         child: Icon(
           selected ? item.selectedIcon : item.icon,
           size: 22,
-          color: selected ? t.onAccent : t.textSecondary,
+          color: selected ? t.onChipSelected : t.textSecondary,
         ),
       );
     }
@@ -134,7 +134,7 @@ class _NavTab extends StatelessWidget {
                   Positioned(
                     top: -4,
                     right: 2,
-                    // The ring keeps the badge visible on the accent pill.
+                    // The ring keeps the badge visible on the selected pill.
                     child: UnreadBadge(
                       count: item.badgeCount,
                       ringColor: t.card,

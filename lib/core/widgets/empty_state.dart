@@ -64,7 +64,7 @@ class EmptyState extends StatelessWidget {
               BfButton(
                 label: actionLabel!,
                 onPressed: onAction,
-                icon: Icons.add,
+                icon: Icons.add_rounded,
               ),
             ],
           ],

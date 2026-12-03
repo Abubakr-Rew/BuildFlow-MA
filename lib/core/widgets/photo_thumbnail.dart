@@ -204,14 +204,14 @@ class _FakePlaceholder extends StatelessWidget {
     final colors = context.bfTheme.photoPlaceholders;
 
     final icons = [
-      Icons.construction,
-      Icons.home_work,
-      Icons.foundation,
-      Icons.engineering,
-      Icons.architecture,
-      Icons.apartment,
-      Icons.roofing,
-      Icons.handyman,
+      Icons.construction_rounded,
+      Icons.home_work_rounded,
+      Icons.foundation_rounded,
+      Icons.engineering_rounded,
+      Icons.architecture_rounded,
+      Icons.apartment_rounded,
+      Icons.roofing_rounded,
+      Icons.handyman_rounded,
     ];
 
     final colorIndex = random.nextInt(colors.length);

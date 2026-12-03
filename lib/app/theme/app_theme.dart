@@ -200,7 +200,7 @@ abstract final class AppTheme {
             textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
         indicatorSize: TabBarIndicatorSize.tab,
         indicator: UnderlineTabIndicator(
-          borderSide: BorderSide(color: t.accent, width: 3),
+          borderSide: BorderSide(color: t.textPrimary, width: 2),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
         ),
         dividerColor: t.border,
@@ -264,7 +264,7 @@ abstract final class AppTheme {
         highlightElevation: 6,
         extendedTextStyle: AppTextTheme.button,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(14),
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(

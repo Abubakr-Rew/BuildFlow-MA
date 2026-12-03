@@ -17,8 +17,8 @@ class ToneColors {
 
 /// Design tokens not covered by Material 3. Read them with `context.bfTheme`.
 ///
-/// Accent ([accent]) is for primary actions only: the main button, the active
-/// navigation tab, unread badges and progress.
+/// Accent ([accent]) is for primary actions only: the main button, the FAB,
+/// the report button in the navigation and unread badges.
 class BuildFlowThemeExtension extends ThemeExtension<BuildFlowThemeExtension> {
   const BuildFlowThemeExtension({
     required this.canvas,
@@ -101,12 +101,12 @@ class BuildFlowThemeExtension extends ThemeExtension<BuildFlowThemeExtension> {
   final List<Color> photoPlaceholders;
 
   // ── Shapes ──────────────────────────────────────────────────
-  static const double cardRadius = 20;
-  static const double buttonRadius = 16;
-  static const double inputRadius = 14;
-  static const double iconButtonRadius = 14;
-  static const double photoRadius = 12;
-  static const double bottomSheetRadius = 24;
+  static const double cardRadius = 14;
+  static const double buttonRadius = 12;
+  static const double inputRadius = 12;
+  static const double iconButtonRadius = 12;
+  static const double photoRadius = 8;
+  static const double bottomSheetRadius = 20;
 
   /// Graphite scrim under the text on a cover photo; with it white and
   /// [onGraphiteSecondary] text pass 4.5:1 even over a white photo.

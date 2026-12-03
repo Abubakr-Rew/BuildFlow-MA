@@ -75,14 +75,14 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
               child: BfTextField(
                 label: l10n.searchChats,
                 controller: _controller,
-                prefixIcon: Icons.search,
+                prefixIcon: Icons.search_rounded,
                 textInputAction: TextInputAction.search,
                 onChanged: (_) => setState(() {}),
                 suffixIcon: _controller.text.isEmpty
                     ? null
                     : IconButton(
                         tooltip: l10n.clearSearch,
-                        icon: const Icon(Icons.close),
+                        icon: const Icon(Icons.close_rounded),
                         onPressed: () => setState(_controller.clear),
                       ),
               ),
@@ -255,7 +255,7 @@ class _ChatRow extends StatelessWidget {
                           maxLines: 1,
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight:
-                                unread ? FontWeight.w800 : FontWeight.w700,
+                                unread ? FontWeight.w700 : FontWeight.w600,
                           ),
                         ),
                       ),

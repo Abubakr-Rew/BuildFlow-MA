@@ -2,7 +2,7 @@ import 'package:buildflow/app/theme/app_theme.dart';
 import 'package:buildflow/app/theme/theme_extensions.dart';
 import 'package:flutter/material.dart';
 
-/// Flat card: 1px border, radius 20, no shadow.
+/// Flat card: 1px border, radius 14, no shadow.
 class BfCard extends StatelessWidget {
   const BfCard({
     required this.child,
