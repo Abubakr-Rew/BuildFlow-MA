@@ -49,6 +49,56 @@ class AppLocalizationsRu extends AppLocalizations {
   String get joinButton => 'Присоединиться';
 
   @override
+  String get forgotPassword => 'Забыли пароль?';
+
+  @override
+  String get resetTitle => 'Новый пароль';
+
+  @override
+  String get resetSubtitle =>
+      'Пришлём на почту код, с ним вы зададите новый пароль';
+
+  @override
+  String get sendResetCode => 'Получить код';
+
+  @override
+  String resetCodeSent(String email) {
+    return 'Код отправлен на $email. Если письма нет, проверьте «Спам»';
+  }
+
+  @override
+  String get resetCode => 'Код из письма';
+
+  @override
+  String get resetCodeHint => '6–8 цифр';
+
+  @override
+  String get validationResetCodeRequired => 'Введите код из письма';
+
+  @override
+  String get validationResetCodeInvalid => 'Код — это 6–8 цифр из письма';
+
+  @override
+  String get newPassword => 'Новый пароль';
+
+  @override
+  String get savePasswordButton => 'Сохранить и войти';
+
+  @override
+  String get resendResetCode => 'Отправить код ещё раз';
+
+  @override
+  String resendResetCodeIn(int seconds) {
+    return 'Отправить ещё раз через $seconds с';
+  }
+
+  @override
+  String get changeEmail => 'Другой email';
+
+  @override
+  String get backToLogin => 'Вернуться ко входу';
+
+  @override
   String get validationInviteCodeRequired => 'Введите код приглашения';
 
   @override
@@ -366,6 +416,10 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get errorInvalidInviteCode =>
       'Код приглашения неверный, уже использован или истёк';
+
+  @override
+  String get errorInvalidResetCode =>
+      'Код неверный или устарел. Запросите новый';
 
   @override
   String get errorSessionExpired => 'Сессия истекла. Войдите снова';

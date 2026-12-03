@@ -83,6 +83,29 @@ void main() {
     });
   });
 
+  group('Validators.resetCode', () {
+    String? check(String? value) =>
+        Validators.resetCode(value, requiredMsg: 'empty', invalidMsg: 'bad');
+
+    test('empty or blank: the required message', () {
+      expect(check(null), 'empty');
+      expect(check(''), 'empty');
+      expect(check('   '), 'empty');
+    });
+
+    test('6 to 8 digits pass, spaces ignored', () {
+      expect(check('123456'), isNull);
+      expect(check(' 123 456 '), isNull);
+      expect(check('12345678'), isNull);
+    });
+
+    test('too short, too long or not digits: the invalid message', () {
+      expect(check('12345'), 'bad');
+      expect(check('123456789'), 'bad');
+      expect(check('12a456'), 'bad');
+    });
+  });
+
   group('Validators.required', () {
     test('returns message for null', () {
       expect(Validators.required(null, message: 'fill it'), 'fill it');

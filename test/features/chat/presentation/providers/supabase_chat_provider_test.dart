@@ -46,6 +46,18 @@ class _Auth implements AuthRepository {
       Success(next);
 
   @override
+  Future<Result<void>> requestPasswordReset(String email) async =>
+      const Success(null);
+
+  @override
+  Future<Result<User>> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async =>
+      Success(next);
+
+  @override
   Future<Result<User>> joinWithInviteCode({
     required String email,
     required String password,

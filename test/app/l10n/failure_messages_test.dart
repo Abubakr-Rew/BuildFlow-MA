@@ -15,6 +15,7 @@ void main() {
     FailureCode.invalidCredentials: l10n.errorInvalidCredentials,
     FailureCode.emailTaken: l10n.errorEmailTaken,
     FailureCode.invalidInviteCode: l10n.errorInvalidInviteCode,
+    FailureCode.invalidResetCode: l10n.errorInvalidResetCode,
     FailureCode.sessionExpired: l10n.errorSessionExpired,
     FailureCode.accountDisabled: l10n.errorAccountDisabled,
     FailureCode.forbidden: l10n.errorForbidden,

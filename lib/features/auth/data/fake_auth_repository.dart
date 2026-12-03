@@ -245,6 +245,51 @@ class FakeAuthRepository implements AuthRepository {
     }
   }
 
+  /// The code every demo reset email "carries", like the demo password.
+  static const resetCode = '123456';
+
+  /// Emails asked for a reset; each has [resetCode] until it is used.
+  final Set<String> _resetRequested = {};
+
+  @override
+  Future<Result<void>> requestPasswordReset(String email) async {
+    await _simulateLatency();
+    if (_shouldFail()) {
+      return const Err(
+        Failure(FailureCode.network, message: 'Simulated network error'),
+      );
+    }
+    final lowerEmail = email.trim().toLowerCase();
+    // Like the server: the same answer for an unknown email.
+    if (_users.containsKey(lowerEmail)) _resetRequested.add(lowerEmail);
+    return const Success(null);
+  }
+
+  @override
+  Future<Result<User>> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    await _simulateLatency();
+    final lowerEmail = email.trim().toLowerCase();
+    final record = _users[lowerEmail];
+    if (record == null ||
+        !_resetRequested.contains(lowerEmail) ||
+        code.replaceAll(RegExp(r'\s'), '') != resetCode) {
+      return const Err(
+        Failure(FailureCode.invalidResetCode, message: 'Wrong reset code'),
+      );
+    }
+    _resetRequested.remove(lowerEmail);
+    _users[lowerEmail] =
+        FakeUserRecord(user: record.user, password: newPassword);
+    _currentUser = record.user;
+    await secureStorage.saveToken('fake-token-${record.user.id}');
+    await secureStorage.saveUserId(record.user.id);
+    return Success(record.user);
+  }
+
   @override
   Future<Result<void>> logout() async {
     // Signed out at once, like the real repository; the latency stands for

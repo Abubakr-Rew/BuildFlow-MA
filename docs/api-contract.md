@@ -708,6 +708,7 @@ Authorization: Bearer <token>
 | 404 на `POST /auth/join` (код неизвестен, использован или истёк) | `invalidInviteCode` |
 | 404 на остальных запросах | `notFound` |
 | 409 (сейчас только `POST /auth/join`) | `emailTaken` |
+| 403 `otp_expired` при проверке кода сброса пароля (Supabase Auth `verify`, `type: recovery`) | `invalidResetCode` |
 | 429 (сейчас `POST /auth/join`, `POST /chats/:id/messages` и `POST /uploads`) | `tooManyRequests` |
 | 5xx | `server` |
 | Всё остальное | `unknown` |

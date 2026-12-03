@@ -114,6 +114,44 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<Result<void>> requestPasswordReset(String email) => gateway.run(
+        // GoTrue emails the recovery template: a code, no link (the app
+        // has no deep links). An unknown email is answered the same way.
+        () => _auth.resetPasswordForEmail(email.trim().toLowerCase()),
+        call: SupabaseCall.signIn,
+      );
+
+  @override
+  Future<Result<User>> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    // The code buys a session; the password is set within it.
+    final verified = await gateway.run(
+      () => _auth.verifyOTP(
+        type: OtpType.recovery,
+        email: email.trim().toLowerCase(),
+        token: code.replaceAll(RegExp(r'\s'), ''),
+      ),
+      call: SupabaseCall.signIn,
+    );
+    if (verified case Err(:final failure)) return Err(failure);
+    final updated = await gateway.run(
+      () => _auth.updateUser(UserAttributes(password: newPassword)),
+      call: SupabaseCall.signIn,
+    );
+    if (updated case Err(:final failure)) {
+      // No half sign-in with the old password still in place.
+      await _endSession();
+      return Err(failure);
+    }
+    final me = await _me();
+    if (me.isFailure) await _endSession();
+    return me;
+  }
+
+  @override
   Future<Result<void>> logout() async {
     // signOut drops the local session at once and then waits for the
     // server; the profile goes now too, before a next sign-in could cache

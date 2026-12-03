@@ -5,6 +5,7 @@ abstract final class Routes {
   static const splash = '/';
   static const login = '/login';
   static const join = '/join';
+  static const resetPassword = '/reset-password';
 
   // Owner (director) routes
   static const ownerProjects = '/owner/projects';

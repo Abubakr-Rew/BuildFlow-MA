@@ -58,6 +58,24 @@ class _StubAuthRepository implements AuthRepository {
   @override
   Future<Result<User>> restoreSession() => _respond();
 
+  /// What requestPasswordReset answers, and the emails it was asked for.
+  Result<void> resetRequestResult = const Success(null);
+  final resetRequests = <String>[];
+
+  @override
+  Future<Result<void>> requestPasswordReset(String email) async {
+    resetRequests.add(email);
+    return resetRequestResult;
+  }
+
+  @override
+  Future<Result<User>> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) =>
+      _respond();
+
   /// The server's part of logout: it waits for [logoutGate] and then
   /// answers [logoutResult]; [loggedOutLocally] is set before any await.
   Completer<void>? logoutGate;
@@ -174,6 +192,52 @@ void main() {
       expect(state().failure, isNull);
       repo.gate!.complete();
       await done;
+    });
+
+    group('password reset', () {
+      test('asking for a code changes no state', () async {
+        final result = await notifier().requestPasswordReset('a@b.kg');
+
+        expect(result.isSuccess, isTrue);
+        expect(repo.resetRequests, ['a@b.kg']);
+        expect(state().status, AuthStatus.initial);
+        expect(state().failure, isNull);
+      });
+
+      test('a failure to send comes back, not into the state', () async {
+        repo.resetRequestResult = const Err(Failure(FailureCode.network));
+
+        final result = await notifier().requestPasswordReset('a@b.kg');
+
+        expect(result.failure.code, FailureCode.network);
+        expect(state().failure, isNull);
+      });
+
+      test('the code and a new password sign in', () async {
+        final result = await notifier().resetPassword(
+          email: 'a@b.kg',
+          code: '123456',
+          newPassword: 'newpass789',
+        );
+
+        expect(result.value, _user);
+        expect(state().status, AuthStatus.authenticated);
+        expect(state().user, _user);
+      });
+
+      test('a wrong code keeps the user signed out', () async {
+        repo.result = const Err(Failure(FailureCode.invalidResetCode));
+
+        final result = await notifier().resetPassword(
+          email: 'a@b.kg',
+          code: '000000',
+          newPassword: 'newpass789',
+        );
+
+        expect(result.failure.code, FailureCode.invalidResetCode);
+        expect(state().user, isNull);
+        expect(state().isLoading, isFalse);
+      });
     });
 
     test('logout signs out', () async {

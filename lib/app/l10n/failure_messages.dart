@@ -19,6 +19,7 @@ extension FailureMessages on AppLocalizations {
         FailureCode.invalidCredentials => errorInvalidCredentials,
         FailureCode.emailTaken => errorEmailTaken,
         FailureCode.invalidInviteCode => errorInvalidInviteCode,
+        FailureCode.invalidResetCode => errorInvalidResetCode,
         FailureCode.sessionExpired => errorSessionExpired,
         FailureCode.accountDisabled => errorAccountDisabled,
         FailureCode.forbidden => errorForbidden,
