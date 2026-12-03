@@ -47,15 +47,6 @@ class _StubAuthRepository implements AuthRepository {
       _respond();
 
   @override
-  Future<Result<User>> register({
-    required String email,
-    required String password,
-    required String name,
-    required String companyName,
-  }) =>
-      _respond();
-
-  @override
   Future<Result<User>> joinWithInviteCode({
     required String email,
     required String password,
@@ -183,17 +174,6 @@ void main() {
       expect(state().failure, isNull);
       repo.gate!.complete();
       await done;
-    });
-
-    test('register signs the new owner in', () async {
-      final result = await notifier().register(
-        email: 'a@b.kg',
-        password: '123456',
-        name: 'Owner',
-        companyName: 'Co',
-      );
-      expect(result.value, _user);
-      expect(state().status, AuthStatus.authenticated);
     });
 
     test('logout signs out', () async {

@@ -10,8 +10,6 @@
   "loginTitle": "Вход",
   "@loginTitle": {"description": "Login screen title"},
 
-  "registerTitle": "Регистрация",
-  "@registerTitle": {"description": "Registration screen title"},
 
   "email": "Электронная почта",
   "@email": {"description": "Email field label"},
@@ -22,23 +20,15 @@
   "fullName": "Имя и фамилия",
   "@fullName": {"description": "Full name field label"},
 
-  "companyName": "Название компании",
-  "@companyName": {"description": "Company name field label"},
 
   "loginButton": "Войти",
   "@loginButton": {"description": "Login button text"},
 
-  "registerButton": "Создать аккаунт",
-  "@registerButton": {"description": "Register button text"},
 
-  "noAccount": "Нет аккаунта?",
-  "@noAccount": {"description": "Prompt to register"},
 
   "hasAccount": "Уже есть аккаунт?",
   "@hasAccount": {"description": "Prompt to login"},
 
-  "createCompany": "Создать компанию",
-  "@createCompany": {"description": "Create company subtitle"},
 
   "haveInviteCode": "Есть код приглашения?",
   "@haveInviteCode": {"description": "Login screen link to the join screen"},
@@ -79,8 +69,6 @@
   "validationNameRequired": "Введите имя",
   "@validationNameRequired": {"description": "Name required validation"},
 
-  "validationCompanyRequired": "Введите название компании",
-  "@validationCompanyRequired": {"description": "Company name required validation"},
 
   "logoutConfirm": "Вы уверены, что хотите выйти?",
   "@logoutConfirm": {"description": "Logout confirmation"},

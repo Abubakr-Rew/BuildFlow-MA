@@ -67,28 +67,6 @@ void main() {
       expect(result.failure.code, FailureCode.invalidCredentials);
     });
 
-    test('register creates a new owner account', () async {
-      final result = await repo.register(
-        email: 'new@company.kg',
-        password: 'secret123',
-        name: 'Тест',
-        companyName: 'Тестовая компания',
-      );
-      expect(result.isSuccess, isTrue);
-      expect(result.value.name, 'Тест');
-      expect(repo.currentUser, isNotNull);
-    });
-
-    test('register fails for duplicate email', () async {
-      final result = await repo.register(
-        email: 'owner@buildflow.kg',
-        password: '123456',
-        name: 'Dupe',
-        companyName: 'Dupe Co',
-      );
-      expect(result.failure.code, FailureCode.emailTaken);
-    });
-
     test('logout clears user and storage', () async {
       await repo.login(email: 'owner@buildflow.kg', password: '123456');
       expect(repo.currentUser, isNotNull);

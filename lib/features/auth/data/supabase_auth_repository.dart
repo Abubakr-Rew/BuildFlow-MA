@@ -54,23 +54,6 @@ class SupabaseAuthRepository implements AuthRepository {
       );
 
   @override
-  Future<Result<User>> register({
-    required String email,
-    required String password,
-    required String name,
-    required String companyName,
-  }) =>
-      // The registration trigger reads name and company_name and creates
-      // the company with its director.
-      _signIn(
-        () => _auth.signUp(
-          email: email.trim(),
-          password: password,
-          data: {'name': name.trim(), 'company_name': companyName.trim()},
-        ),
-      );
-
-  @override
   Future<Result<User>> joinWithInviteCode({
     required String email,
     required String password,

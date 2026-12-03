@@ -131,21 +131,6 @@ class AuthNotifier extends Notifier<AuthState> {
   }) =>
       _signIn(() => _repo.login(email: email, password: password));
 
-  Future<Result<User>> register({
-    required String email,
-    required String password,
-    required String name,
-    required String companyName,
-  }) =>
-      _signIn(
-        () => _repo.register(
-          email: email,
-          password: password,
-          name: name,
-          companyName: companyName,
-        ),
-      );
-
   /// Joins the company of [inviteCode] with the role it was issued for.
   /// The code is normalized here, so both repositories get `ABC234`
   /// whether the member typed `abc 234` or `ABC-234`.
