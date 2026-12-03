@@ -134,14 +134,14 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Tiles are for actions only; the tabs below already
-                  // switch between reports and team.
+                  _Readiness(percent: loaded.progress),
+                  const SizedBox(height: AppTheme.spacing16),
+                  // The one main action of the screen, when there is one.
                   if (canReport) ...[
-                    _ActionTile(
-                      icon: Icons.add_a_photo_rounded,
+                    BfButton(
                       label: l10n.newReport,
-                      accent: true,
-                      onTap: () => Navigator.of(context).push(
+                      icon: Icons.add_a_photo_rounded,
+                      onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) =>
                               NewReportScreen(initialProjectId: loaded.id),
@@ -152,15 +152,13 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen>
                   ],
                   // Everyone in the project team has the project chat.
                   if (chat != null) ...[
-                    _ActionTile(
-                      icon: Icons.forum_rounded,
+                    _ChatRow(
                       label: l10n.projectChat,
-                      trailing: UnreadBadge(count: chat.unreadCount),
+                      unread: chat.unreadCount,
                       onTap: () => context.push(Routes.chat(chat.id)),
                     ),
-                    const SizedBox(height: AppTheme.spacing12),
+                    const SizedBox(height: AppTheme.spacing8),
                   ],
-                  _ProgressCard(percent: loaded.progress),
                   const SizedBox(height: AppTheme.spacing8),
                   TabBar(
                     controller: _tabs,
@@ -341,8 +339,11 @@ class _ProjectHeader extends StatelessWidget {
                     ],
                   ),
                   const Spacer(),
-                  ProjectStatusBadge(status: project.status),
-                  const SizedBox(height: AppTheme.spacing8),
+                  // «In progress» is the usual course; only the others show.
+                  if (!project.status.isActive) ...[
+                    ProjectStatusBadge(status: project.status),
+                    const SizedBox(height: AppTheme.spacing8),
+                  ],
                   Text(
                     project.name,
                     maxLines: 2,
@@ -352,25 +353,13 @@ class _ProjectHeader extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: AppTheme.spacing4),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.location_on_outlined,
-                        size: 16,
-                        color: t.onGraphiteSecondary,
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          project.address,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: t.onGraphiteSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    project.address,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: t.onGraphiteSecondary,
+                    ),
                   ),
                 ],
               ),
@@ -395,70 +384,52 @@ class _HeaderIcon extends StatelessWidget {
 
 // ── Actions and readiness ─────────────────────────────────────
 
-class _ActionTile extends StatelessWidget {
-  const _ActionTile({
-    required this.icon,
+/// The project chat as a quiet row: an action, but not the main one.
+class _ChatRow extends StatelessWidget {
+  const _ChatRow({
     required this.label,
+    required this.unread,
     required this.onTap,
-    this.accent = false,
-    this.trailing,
   });
 
-  final IconData icon;
   final String label;
+  final int unread;
   final VoidCallback onTap;
-
-  /// At the right edge, e.g. an unread counter.
-  final Widget? trailing;
-
-  /// Accent icon: the tile starts the screen's main action.
-  final bool accent;
 
   @override
   Widget build(BuildContext context) {
     final t = context.bfTheme;
     return BfCard(
       onTap: onTap,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTheme.spacing16,
+        vertical: AppTheme.spacing12,
+      ),
       child: Row(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: accent ? t.accent : t.muted,
-              borderRadius: BorderRadius.circular(
-                BuildFlowThemeExtension.iconButtonRadius - 2,
-              ),
-            ),
-            child: Icon(
-              icon,
-              size: 22,
-              color: accent ? t.onAccent : t.textPrimary,
-            ),
-          ),
+          Icon(Icons.forum_rounded, size: 22, color: t.textSecondary),
           const SizedBox(width: AppTheme.spacing12),
           Expanded(
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleSmall
-                  ?.copyWith(fontWeight: FontWeight.w700),
+              style: Theme.of(context).textTheme.titleSmall,
             ),
           ),
-          if (trailing != null) ...[
-            const SizedBox(width: AppTheme.spacing8),
-            trailing!,
-          ],
+          UnreadBadge(count: unread),
+          const SizedBox(width: AppTheme.spacing4),
+          Icon(Icons.chevron_right_rounded, color: t.textTertiary),
         ],
       ),
     );
   }
 }
 
-class _ProgressCard extends StatelessWidget {
-  const _ProgressCard({required this.percent});
+/// Readiness under the header: a label, the percent and a thin bar,
+/// without a card around them.
+class _Readiness extends StatelessWidget {
+  const _Readiness({required this.percent});
 
   final int percent;
 
@@ -466,32 +437,30 @@ class _ProgressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
-    return BfCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.progressLabel,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: context.bfTheme.textSecondary,
-                  ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                l10n.progressLabel,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: context.bfTheme.textSecondary,
                 ),
               ),
-              Text(
-                l10n.percentValue(percent),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontFeatures: AppTextTheme.tabular,
-                ),
+            ),
+            Text(
+              l10n.percentValue(percent),
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontFeatures: AppTextTheme.tabular,
               ),
-            ],
-          ),
-          const SizedBox(height: AppTheme.spacing8),
-          BfProgressBar(percent: percent),
-        ],
-      ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppTheme.spacing8),
+        BfProgressBar(percent: percent),
+      ],
     );
   }
 }
