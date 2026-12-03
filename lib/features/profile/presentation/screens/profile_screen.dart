@@ -19,8 +19,8 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final auth = ref.watch(authProvider);
-    final themeMode = ref.watch(themeModeProvider);
     final theme = Theme.of(context);
+    final isDarkOnScreen = theme.brightness == Brightness.dark;
     final t = context.bfTheme;
     final user = auth.user;
 
@@ -72,14 +72,16 @@ class ProfileScreen extends ConsumerWidget {
                   const SizedBox(height: AppTheme.cardGap),
                   BfCard(
                     padding: EdgeInsets.zero,
+                    // Shows the theme on screen, which by default follows
+                    // the system; a tap picks the other one explicitly.
                     child: SwitchListTile(
                       title: Text(l10n.darkTheme),
                       secondary: Icon(
-                        themeMode == ThemeMode.dark
+                        isDarkOnScreen
                             ? Icons.dark_mode_rounded
                             : Icons.light_mode_rounded,
                       ),
-                      value: themeMode == ThemeMode.dark,
+                      value: isDarkOnScreen,
                       onChanged: (isDark) => ref
                           .read(themeModeProvider.notifier)
                           .setMode(isDark ? ThemeMode.dark : ThemeMode.light),
