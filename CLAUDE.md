@@ -13,6 +13,7 @@ flutter pub get                                           # зависимост
 dart run build_runner build --delete-conflicting-outputs  # freezed / json_serializable
 flutter gen-l10n                                          # после правки app_ru.arb
 dart run flutter_launcher_icons                           # после правки assets/icon/ (см. «Подводные камни»)
+dart run flutter_native_splash:create                     # после правки сплэша или assets/icon/ (там же)
 flutter run                                               # на подключённом устройстве, демо-данные
 flutter run --dart-define-from-file=env/local.env         # с локальным Supabase (README: adb reverse, env)
 flutter build apk --release --dart-define-from-file=env/cloud.env  # APK с облачным Supabase (README «Облачный сервер»)
@@ -45,7 +46,7 @@ record (запись голосовых), audioplayers (воспроизведе
 (см. «Фото»), `flutter_image_compress` удалён.
 
 ```
-lib/main.dart  конфигурация сборки (иначе ConfigErrorApp), ProviderContainer, тема до первого кадра,
+lib/main.dart  конфигурация сборки (иначе ConfigErrorApp), ProviderContainer, тема и флаг онбординга до первого кадра,
                Supabase.initialize (только BACKEND=supabase), runApp
 lib/app/       app.dart (MaterialApp.router), router.dart, routes.dart, theme/, l10n/
 lib/core/      config.dart, error/ (Result, Failure), photos/ (сжатие, выбор, черновики фото), audio/ (голосовые),
@@ -57,7 +58,8 @@ lib/features/<фича>/data/          Fake*Repository, Supabase*Repository
                     domain/        entities/ (freezed), repositories/ (абстрактные интерфейсы)
                     presentation/  providers/, screens/, widgets/
 ```
-Фичи: `auth`, `projects`, `reports`, `team`, `chat`, `profile` (у profile есть только `presentation/`).
+Фичи: `auth`, `projects`, `reports`, `team`, `chat`, `profile`, `onboarding` (у profile и onboarding есть только
+`presentation/`).
 
 **Ошибки — `Result<T>`** ([lib/core/error/result.dart](lib/core/error/result.dart)): sealed `Success(data)` / `Err(failure)`.
 `Failure` ([failures.dart](lib/core/error/failures.dart)) — один класс. Что увидит пользователь, решает `code`
@@ -271,12 +273,20 @@ UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_l
   Worker: объекты, чаты, отчёты, профиль. На вкладке «Чаты» бейдж — `totalUnreadProvider`.
 - Пути — в [routes.dart](lib/app/routes.dart): `/owner/*`, `/foreman/*`, `/worker/*`, плюс `Routes.homeFor(role)`,
   `chatsFor(role)` и `prefixFor(role)`.
-- Навигацию по авторизации делает только роутер. Чистая функция `authRedirect(AuthState, path)` в router.dart:
-  статус `initial` → остаёмся на сплэше; нет пользователя → `/login`; сплэш, login, join или reset-password → home роли;
-  префикс чужой роли → home роли. Тесты лежат в `test/app/router_test.dart`.
+- Навигацию по авторизации делает только роутер. Чистая функция
+  `authRedirect(AuthState, path, {required bool onboardingDone})` в router.dart: статус `initial` → остаёмся на сплэше;
+  нет пользователя и онбординг не пройден → `/onboarding`; нет пользователя → `/login` (с `/onboarding` тоже);
+  сплэш, onboarding, login, join или reset-password → home роли; префикс чужой роли → home роли.
+  Тесты лежат в `test/app/router_test.dart`.
+- Онбординг (`lib/features/onboarding/`, только `presentation/`): 3 страницы `OnboardingScreen` (`PageView`, точки,
+  «Пропустить» / «Далее» / «Начать») при первом запуске, до входа. Флаг — `onboardingDoneProvider`
+  (`OnboardingNotifier`, ключ `onboarding_done` в local storage): `restore()` в main.dart до `runApp`, как у темы,
+  `complete()` ставит флаг сразу и сохраняет. Экран сам не переходит: на вход ведёт redirect. Выход флаг не сбрасывает.
+  В тестах `FullApp.pump` и роутер стартуют с пройденным онбордингом (`SeenOnboarding`); первый запуск —
+  `FullApp.pump(onboardingDone: false)` и `SharedPreferences.setMockInitialValues({})`.
 - `routerProvider` создаёт `GoRouter` один раз. `refreshListenable` срабатывает, когда в `authProvider` меняется
-  `(status, user)`. После login, join, logout и restoreSession **не вызывать `context.go`**: достаточно сменить
-  состояние в `AuthNotifier`.
+  `(status, user)` или меняется `onboardingDoneProvider`. После login, join, logout и restoreSession
+  **не вызывать `context.go`**: достаточно сменить состояние в `AuthNotifier`.
 - `/projects/:id`, `/reports/:id`, `/chats/:id` и `/people` (поиск людей) — роуты верхнего уровня вне shell, поэтому
   открываются поверх навигации. Открывать через `context.push(Routes.project(id))` / `Routes.report(id)` /
   `Routes.chat(id)` / `Routes.peopleSearch`.
@@ -449,7 +459,8 @@ UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_l
   с тёмным текстом), а свой пузырь тёплый #3A2E26, заметно светлее `card`;
 - статусы — пары `ToneColors(fg, bg)`: `active` (в работе, отчёт сдан), `paused`, `danger` (ошибка, нет отчёта), `finished`;
 - `avatarFor(name)` — пастельная пара для аватара, `photoPlaceholders` — фон `fake:`-фото;
-- `matchHighlight` — подложка совпадения в поиске: полупрозрачный акцент поверх `card`, текст на ней `textPrimary`.
+- `matchHighlight` — подложка совпадения в поиске: полупрозрачный акцент поверх `card`, текст на ней `textPrimary`;
+- `accentTint` — полупрозрачный акцент под крупной акцентной иконкой (онбординг), декоративный, текста на нём нет.
 
 `ColorScheme` выводится из тех же токенов (`primary` = accent, `error` = danger.fg, `surface` = canvas,
 `surfaceContainer*` = card / muted), так что диалоги, меню и снэкбары Material уже в стиле.
@@ -484,7 +495,8 @@ UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_l
 - `HighlightedText(text, ranges)` — текст с подсветкой совпадений `matchHighlight` (поиск людей и чатов).
 - `VoiceWaveform(bars, progress, playedColor, color, onSeek)` — полосы голосового, проигранная часть своим цветом,
   нажатие и протягивание — перемотка.
-- `AppLogo` — знак приложения на сплэше и экранах входа (пока старый, со значком не совпадает).
+- `AppLogo(size)` — знак приложения на сплэше и экранах входа: `assets/icon/app_icon.png` (тот же, что у значка)
+  со скруглением `size * 0.28`.
 
 ## Подводные камни
 - `explicit_to_json: true` включён глобально в [build.yaml](build.yaml): вложенные модели (`Report.photos`) сериализуются
@@ -564,12 +576,19 @@ UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_l
   `localhost` и `10.0.2.2` (локальный Supabase через `adb reverse` или эмулятор), остальное — только HTTPS.
 - Значок: `assets/icon/app_icon.png` (исходник) и `app_icon_foreground.png` (передний слой адаптивной иконки Android:
   знак — 40 % слоя, фон `#F4F2EE` из исходника), конфиг `flutter_launcher_icons` — в pubspec.yaml. В приложение
-  `assets/icon/` не входит. После правки — `dart run flutter_launcher_icons`, затем
+  из `assets/icon/` входит только `app_icon.png` (для `AppLogo`). После правки — `dart run flutter_launcher_icons`, затем
   `git checkout -- ios/Runner.xcodeproj/project.pbxproj`: пакет (0.14.4) пишет `AppIcon` вместо `YES` в
   `ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS`, а нужных правок в этом файле нет.
   - `adaptive_icon_foreground_inset: 0` не убирать: по умолчанию 16 %, и знак ужмётся до 27 % слоя.
   - Под прозрачными пикселями слоя лежит цвет знака, а не чёрный: пакет уменьшает картинку, усредняя RGB без учёта
     прозрачности, и чёрный дал бы тёмную кайму по краям.
+- Нативный сплэш (до первого кадра Flutter, дальше `SplashScreen`) — `flutter_native_splash` 2.4.8, конфиг в pubspec.yaml:
+  светлый `#F4F2EE` со знаком `app_icon_foreground.png`, тёмный `#121417` с плиткой `app_icon.png`, Android 12+ — знак
+  в круге `#F4F2EE` в обеих темах; web выключен. После правки — `dart run flutter_native_splash:create`, затем
+  `git checkout -- ios/Runner/Info.plist` (пакет только переформатирует его и добавляет `UIStatusBarHidden = false`)
+  и `ios/Runner.xcodeproj/project.pbxproj`, если изменился. Картинки 1024 px пакет показывает как 256 dp: знак на
+  светлом ~100 dp, плитка на тёмном (Android до 12 и iOS) — все 256 dp.
+  `flutter pub get` / `pub add` здесь иногда удаляет `lib/app/l10n/generated/`: вернуть — `flutter gen-l10n`.
 - Тесты репозиториев Supabase — настоящий `SupabaseClient` поверх `MockClient` (`FakeSupabase` в test/helpers:
   `rpc` / `rpcFails` / `function` / `on`, `FakeReply.auth` для ошибок GoTrue, `signIn(userId)` кладёт сессию; Dio
   Storage идёт в те же обработчики). PostgREST читает `response.request`, поэтому `http.Response` отдаётся с `request:`.
@@ -585,7 +604,7 @@ UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_l
 
 ## Текущее состояние
 Готово (на Fake-данных, на локальном Supabase и в облаке): вход и вход по коду приглашения (регистрация закрыта, директоров
-заводит админ), сброс пароля по коду из письма (облаку нужен SMTP), сплэш, объекты (список со сводкой дня и фильтром,
+заводит админ), сброс пароля по коду из письма (облаку нужен SMTP), нативный сплэш и сплэш, онбординг при первом запуске, объекты (список со сводкой дня и фильтром,
 детали, статус, готовность, команда объекта), команда и коды приглашения по ролям, поиск людей по имени и фамилии, отчёты (создание с камерой или галереей, список по дням, детали, время съёмки фото), профиль и тема
 (сохраняется между запусками), три роли, чат этапов 1–3 (чаты объектов и личные, текст, фото, голосовые, статусы, непрочитанные),
 сжатие фото на устройстве (Android), общий полноэкранный просмотр фото.
