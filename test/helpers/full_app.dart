@@ -4,6 +4,7 @@ import 'package:buildflow/app/theme/app_theme.dart';
 import 'package:buildflow/core/storage/secure_storage.dart';
 import 'package:buildflow/core/storage/storage_providers.dart';
 import 'package:buildflow/features/auth/presentation/providers/auth_provider.dart';
+import 'package:buildflow/features/onboarding/presentation/providers/onboarding_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,8 +30,17 @@ class MemorySecureStorage extends SecureStorageService {
   Future<void> clearAll() async => _store.clear();
 }
 
+/// An install that has already seen the onboarding, without storage.
+class SeenOnboarding extends OnboardingNotifier {
+  @override
+  bool build() => true;
+}
+
 /// The whole app with the real router and fake repositories, set up like
 /// `pumpTestApp`: a wide surface and smaller text for the Ahem font.
+/// Starts past the onboarding unless [pump] gets `onboardingDone: false`
+/// (then the flag is saved through the real local storage: mock
+/// SharedPreferences first).
 class FullApp {
   FullApp._(this.tester, this.container, this.router);
 
@@ -42,6 +52,7 @@ class FullApp {
     WidgetTester tester, {
     List<Override> overrides = const [],
     bool dark = false,
+    bool onboardingDone = true,
   }) async {
     tester.view
       ..physicalSize = const Size(1080, 2340)
@@ -51,6 +62,8 @@ class FullApp {
     final container = ProviderContainer(
       overrides: [
         secureStorageProvider.overrideWithValue(MemorySecureStorage()),
+        if (onboardingDone)
+          onboardingDoneProvider.overrideWith(SeenOnboarding.new),
         ...overrides,
       ],
     );

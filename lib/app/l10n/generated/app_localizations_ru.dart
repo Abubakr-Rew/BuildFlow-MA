@@ -16,6 +16,38 @@ class AppLocalizationsRu extends AppLocalizations {
   String get appTagline => 'Фото-отчёты со стройки';
 
   @override
+  String get onboardingProjectsTitle => 'Все объекты в одном месте';
+
+  @override
+  String get onboardingProjectsBody =>
+      'Директор видит все объекты компании, а прораб и строитель — только те, где работают сами.';
+
+  @override
+  String get onboardingReportsTitle => 'Отчёт с фото прямо с объекта';
+
+  @override
+  String get onboardingReportsBody =>
+      'Прораб отправляет отчёт за день с фотографиями, и директор сразу его видит.';
+
+  @override
+  String get onboardingChatTitle => 'Чат по каждому объекту';
+
+  @override
+  String get onboardingChatBody =>
+      'Директор и команда объекта общаются прямо в приложении, а не в WhatsApp.';
+
+  @override
+  String get onboardingSkip => 'Пропустить';
+
+  @override
+  String get onboardingStart => 'Начать';
+
+  @override
+  String onboardingPageLabel(int page, int count) {
+    return 'Страница $page из $count';
+  }
+
+  @override
   String get loginTitle => 'Вход';
 
   @override

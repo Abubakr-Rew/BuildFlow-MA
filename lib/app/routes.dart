@@ -3,6 +3,9 @@ import 'package:buildflow/features/auth/domain/entities/user_role.dart';
 /// Route path constants.
 abstract final class Routes {
   static const splash = '/';
+
+  /// Shown once per install, before the login screen.
+  static const onboarding = '/onboarding';
   static const login = '/login';
   static const join = '/join';
   static const resetPassword = '/reset-password';

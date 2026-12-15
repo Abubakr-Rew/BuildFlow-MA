@@ -17,6 +17,11 @@ abstract final class AppColors {
   static const matchHighlightOpacityLight = 0.24;
   static const matchHighlightOpacityDark = 0.32;
 
+  /// Opacity of [accent] in the tinted disc under a large accent icon
+  /// (onboarding). Decorative: no text goes on it.
+  static const accentTintOpacityLight = 0.14;
+  static const accentTintOpacityDark = 0.18;
+
   // ── Light ───────────────────────────────────────────────────
   static const canvasLight = Color(0xFFF3F2EE);
   static const cardLight = Color(0xFFFFFFFF);

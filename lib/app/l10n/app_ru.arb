@@ -7,6 +7,36 @@
   "appTagline": "Фото-отчёты со стройки",
   "@appTagline": {"description": "Tagline under the app name on the splash screen"},
 
+  "onboardingProjectsTitle": "Все объекты в одном месте",
+  "@onboardingProjectsTitle": {"description": "Onboarding page 1 title"},
+
+  "onboardingProjectsBody": "Директор видит все объекты компании, а прораб и строитель — только те, где работают сами.",
+  "@onboardingProjectsBody": {"description": "Onboarding page 1 text"},
+
+  "onboardingReportsTitle": "Отчёт с фото прямо с объекта",
+  "@onboardingReportsTitle": {"description": "Onboarding page 2 title"},
+
+  "onboardingReportsBody": "Прораб отправляет отчёт за день с фотографиями, и директор сразу его видит.",
+  "@onboardingReportsBody": {"description": "Onboarding page 2 text"},
+
+  "onboardingChatTitle": "Чат по каждому объекту",
+  "@onboardingChatTitle": {"description": "Onboarding page 3 title"},
+
+  "onboardingChatBody": "Директор и команда объекта общаются прямо в приложении, а не в WhatsApp.",
+  "@onboardingChatBody": {"description": "Onboarding page 3 text"},
+
+  "onboardingSkip": "Пропустить",
+  "@onboardingSkip": {"description": "Onboarding: skip to the login screen"},
+
+  "onboardingStart": "Начать",
+  "@onboardingStart": {"description": "Onboarding: the last page's button, opens the login screen"},
+
+  "onboardingPageLabel": "Страница {page} из {count}",
+  "@onboardingPageLabel": {
+    "description": "Onboarding: screen reader label of the page dots",
+    "placeholders": {"page": {"type": "int"}, "count": {"type": "int"}}
+  },
+
   "loginTitle": "Вход",
   "@loginTitle": {"description": "Login screen title"},
 

@@ -9,6 +9,7 @@ import 'package:buildflow/features/auth/presentation/screens/reset_password_scre
 import 'package:buildflow/features/chat/data/fake_chat_store.dart';
 import 'package:buildflow/features/chat/presentation/screens/chat_list_screen.dart';
 import 'package:buildflow/features/chat/presentation/screens/chat_screen.dart';
+import 'package:buildflow/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:buildflow/features/profile/presentation/screens/profile_screen.dart';
 import 'package:buildflow/features/projects/presentation/screens/project_detail_screen.dart';
 import 'package:buildflow/features/projects/presentation/screens/project_list_screen.dart';
@@ -42,6 +43,7 @@ const _foreman = User(
 /// layout overflows or exceptions.
 void main() {
   final screens = <String, (Widget, User?)>{
+    'onboarding': (const OnboardingScreen(), null),
     'login': (const LoginScreen(), null),
     'join': (const JoinScreen(), null),
     'reset password': (const ResetPasswordScreen(), null),

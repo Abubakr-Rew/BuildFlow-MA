@@ -7,15 +7,17 @@ import 'package:buildflow/core/photos/photo_providers.dart';
 import 'package:buildflow/core/remote_files/remote_files_providers.dart';
 import 'package:buildflow/core/storage/storage_providers.dart';
 import 'package:buildflow/core/supabase/secure_session_storage.dart';
+import 'package:buildflow/features/onboarding/presentation/providers/onboarding_provider.dart';
 import 'package:buildflow/features/profile/presentation/providers/profile_provider.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  final binding = WidgetsFlutterBinding.ensureInitialized();
 
   // A build without a usable backend stops here, on a screen that says
   // why, rather than starting on demo data or failing on the first request.
@@ -28,6 +30,12 @@ Future<void> main() async {
     return;
   }
   debugPrint('Backend: ${config.backend.name}');
+
+  // The native splash stays until SplashScreen's first frame is ready
+  // (it calls FlutterNativeSplash.remove()), and that frame draws the same
+  // logo at the same place, so the switch can't be seen. After the config
+  // check: ConfigErrorApp never removes it.
+  FlutterNativeSplash.preserve(widgetsBinding: binding);
 
   // The bundled Inter font is under the OFL, which travels with the font.
   LicenseRegistry.addLicense(() async* {
@@ -45,8 +53,12 @@ Future<void> main() async {
 
   // Restore the saved theme before the first frame, so a dark-theme user
   // doesn't see the light theme flash on every launch.
+  // The onboarding flag too: the router's redirect reads it synchronously.
   final container = ProviderContainer();
-  await container.read(themeModeProvider.notifier).restore();
+  await Future.wait([
+    container.read(themeModeProvider.notifier).restore(),
+    container.read(onboardingDoneProvider.notifier).restore(),
+  ]);
 
   // The stored session is read here (secure storage, with timeouts) and
   // refreshed in the background; AuthNotifier restores the user on the

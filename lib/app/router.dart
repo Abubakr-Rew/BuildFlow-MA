@@ -5,6 +5,7 @@ import 'package:buildflow/core/photos/photo_providers.dart';
 import 'package:buildflow/core/widgets/bf_bottom_nav.dart';
 import 'package:buildflow/features/auth/domain/entities/user.dart';
 import 'package:buildflow/features/auth/presentation/providers/auth_provider.dart';
+import 'package:buildflow/features/auth/presentation/providers/splash_hold_provider.dart';
 import 'package:buildflow/features/auth/presentation/screens/join_screen.dart';
 import 'package:buildflow/features/auth/presentation/screens/login_screen.dart';
 import 'package:buildflow/features/auth/presentation/screens/reset_password_screen.dart';
@@ -12,6 +13,8 @@ import 'package:buildflow/features/auth/presentation/screens/splash_screen.dart'
 import 'package:buildflow/features/chat/presentation/providers/chat_provider.dart';
 import 'package:buildflow/features/chat/presentation/screens/chat_list_screen.dart';
 import 'package:buildflow/features/chat/presentation/screens/chat_screen.dart';
+import 'package:buildflow/features/onboarding/presentation/providers/onboarding_provider.dart';
+import 'package:buildflow/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:buildflow/features/profile/presentation/screens/profile_screen.dart';
 import 'package:buildflow/features/projects/presentation/screens/project_detail_screen.dart';
 import 'package:buildflow/features/projects/presentation/screens/project_list_screen.dart';
@@ -30,23 +33,35 @@ const _rolePrefixes = ['/owner', '/foreman', '/worker'];
 
 /// Where to send the user who is opening [path], or `null` to let them stay.
 ///
-/// Pure function of the auth state so it can be unit-tested; the router's
-/// `redirect` calls it with the current [AuthState].
-String? authRedirect(AuthState auth, String path) {
+/// Pure function of the auth state, the onboarding flag and the splash hold
+/// so it can be unit-tested; the router's `redirect` calls it with the
+/// current values.
+String? authRedirect(
+  AuthState auth,
+  String path, {
+  required bool onboardingDone,
+  required bool holdSplash,
+}) {
   final isSplash = path == Routes.splash;
 
-  // Session restore still running: hold everything on the splash screen.
-  if (auth.status == AuthStatus.initial) {
+  // Session restore still running, or the splash text still fading in:
+  // hold everything on the splash screen.
+  if (auth.status == AuthStatus.initial || holdSplash) {
     return isSplash ? null : Routes.splash;
   }
 
   final user = auth.user;
+  final isOnboarding = path == Routes.onboarding;
   final isAuthPage =
       path == Routes.login ||
       path == Routes.join ||
       path == Routes.resetPassword;
-  if (user == null) return isAuthPage ? null : Routes.login;
-  if (isSplash || isAuthPage) return Routes.homeFor(user.role);
+  if (user == null) {
+    // The first launch shows the onboarding before anything else.
+    if (!onboardingDone) return isOnboarding ? null : Routes.onboarding;
+    return isAuthPage ? null : Routes.login;
+  }
+  if (isSplash || isOnboarding || isAuthPage) return Routes.homeFor(user.role);
 
   // Keep each role inside its own section.
   final ownPrefix = Routes.prefixFor(user.role);
@@ -57,32 +72,41 @@ String? authRedirect(AuthState auth, String path) {
   return null;
 }
 
-/// The app router. Built once; auth changes re-run [authRedirect] through
-/// `refreshListenable` instead of recreating the router.
+/// The app router. Built once; auth, onboarding and splash-hold changes
+/// re-run [authRedirect] through `refreshListenable` instead of recreating
+/// the router.
 final routerProvider = Provider<GoRouter>((ref) {
-  // Fires only when the session status or the user changes, not on
-  // isLoading / failure updates.
-  final initial = ref.read(authProvider);
-  final authChanges =
-      ValueNotifier<(AuthStatus, User?)>((initial.status, initial.user));
-  ref.listen<(AuthStatus, User?)>(
-    authProvider.select((s) => (s.status, s.user)),
-    (_, next) => authChanges.value = next,
-  );
+  // Fires only when the session status, the user, the onboarding flag or
+  // the splash hold changes, not on isLoading / failure updates.
+  final authChanges = _RouterRefresh();
+  ref
+    ..listen<(AuthStatus, User?)>(
+      authProvider.select((s) => (s.status, s.user)),
+      (_, __) => authChanges.refresh(),
+    )
+    ..listen<bool>(onboardingDoneProvider, (_, __) => authChanges.refresh())
+    ..listen<bool>(splashHoldProvider, (_, __) => authChanges.refresh());
 
   final router = GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: Routes.splash,
     refreshListenable: authChanges,
     routes: [
-      // The splash and the login screen take over the whole app (start,
-      // logout, a session that ended), so they appear in one frame: a fade
-      // would show the screen being left, already without its user,
-      // through the incoming one.
+      // The splash, the onboarding and the login screen take over the whole
+      // app (start, logout, a session that ended), so they appear in one
+      // frame: a fade would show the screen being left, already without its
+      // user, through the incoming one.
       GoRoute(
         path: Routes.splash,
         pageBuilder: (_, state) =>
             NoTransitionPage(key: state.pageKey, child: const SplashScreen()),
+      ),
+      GoRoute(
+        path: Routes.onboarding,
+        pageBuilder: (_, state) => NoTransitionPage(
+          key: state.pageKey,
+          child: const OnboardingScreen(),
+        ),
       ),
       GoRoute(
         path: Routes.login,
@@ -145,8 +169,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         (Routes.workerProfile, const ProfileScreen()),
       ]),
     ],
-    redirect: (context, state) =>
-        authRedirect(ref.read(authProvider), state.uri.path),
+    redirect: (context, state) => authRedirect(
+      ref.read(authProvider),
+      state.uri.path,
+      onboardingDone: ref.read(onboardingDoneProvider),
+      holdSplash: ref.read(splashHoldProvider),
+    ),
   );
 
   ref.onDispose(() {
@@ -155,6 +183,12 @@ final routerProvider = Provider<GoRouter>((ref) {
   });
   return router;
 });
+
+/// The router's `refreshListenable`: the providers it listens to decide
+/// when, it only passes the signal on.
+class _RouterRefresh extends ChangeNotifier {
+  void refresh() => notifyListeners();
+}
 
 StatefulShellRoute _shell(
   _ShellRole role,

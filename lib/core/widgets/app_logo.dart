@@ -1,27 +1,27 @@
-import 'package:buildflow/app/theme/theme_extensions.dart';
 import 'package:flutter/material.dart';
 
-/// App mark: an accent helmet-and-crane icon on a graphite square.
+/// App mark: the launcher icon's artwork (assets/icon/app_icon.png) with
+/// rounded corners. The native splash images are cut from the same file
+/// the same way (tool/make_splash_images.py).
 class AppLogo extends StatelessWidget {
   const AppLogo({this.size = 72, super.key});
+
+  static const asset = 'assets/icon/app_icon.png';
 
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    final t = context.bfTheme;
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: t.graphite,
-        borderRadius: BorderRadius.circular(size * 0.28),
-      ),
-      child: Icon(
-        Icons.construction_rounded,
-        size: size * 0.55,
-        color: t.accent,
+    // Decoded whole (1024 px, once) and scaled with mipmaps at paint
+    // (FilterQuality.medium, the default): a decode-time resize
+    // (cacheWidth) resamples twice and looks soft.
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.28),
+      child: Image.asset(
+        asset,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
       ),
     );
   }
