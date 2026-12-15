@@ -5,6 +5,7 @@ import 'package:buildflow/core/photos/photo_providers.dart';
 import 'package:buildflow/core/widgets/bf_bottom_nav.dart';
 import 'package:buildflow/features/auth/domain/entities/user.dart';
 import 'package:buildflow/features/auth/presentation/providers/auth_provider.dart';
+import 'package:buildflow/features/auth/presentation/providers/splash_hold_provider.dart';
 import 'package:buildflow/features/auth/presentation/screens/join_screen.dart';
 import 'package:buildflow/features/auth/presentation/screens/login_screen.dart';
 import 'package:buildflow/features/auth/presentation/screens/reset_password_screen.dart';
@@ -32,17 +33,20 @@ const _rolePrefixes = ['/owner', '/foreman', '/worker'];
 
 /// Where to send the user who is opening [path], or `null` to let them stay.
 ///
-/// Pure function of the auth state and the onboarding flag so it can be
-/// unit-tested; the router's `redirect` calls it with the current values.
+/// Pure function of the auth state, the onboarding flag and the splash hold
+/// so it can be unit-tested; the router's `redirect` calls it with the
+/// current values.
 String? authRedirect(
   AuthState auth,
   String path, {
   required bool onboardingDone,
+  required bool holdSplash,
 }) {
   final isSplash = path == Routes.splash;
 
-  // Session restore still running: hold everything on the splash screen.
-  if (auth.status == AuthStatus.initial) {
+  // Session restore still running, or the splash text still fading in:
+  // hold everything on the splash screen.
+  if (auth.status == AuthStatus.initial || holdSplash) {
     return isSplash ? null : Routes.splash;
   }
 
@@ -68,28 +72,20 @@ String? authRedirect(
   return null;
 }
 
-/// The app router. Built once; auth and onboarding changes re-run
-/// [authRedirect] through `refreshListenable` instead of recreating the
-/// router.
+/// The app router. Built once; auth, onboarding and splash-hold changes
+/// re-run [authRedirect] through `refreshListenable` instead of recreating
+/// the router.
 final routerProvider = Provider<GoRouter>((ref) {
-  // Fires only when the session status, the user or the onboarding flag
-  // changes, not on isLoading / failure updates.
-  final initial = ref.read(authProvider);
-  final authChanges = ValueNotifier<(AuthStatus, User?, bool)>(
-    (initial.status, initial.user, ref.read(onboardingDoneProvider)),
-  );
+  // Fires only when the session status, the user, the onboarding flag or
+  // the splash hold changes, not on isLoading / failure updates.
+  final authChanges = _RouterRefresh();
   ref
     ..listen<(AuthStatus, User?)>(
       authProvider.select((s) => (s.status, s.user)),
-      (_, next) {
-        final (status, user) = next;
-        authChanges.value = (status, user, authChanges.value.$3);
-      },
+      (_, __) => authChanges.refresh(),
     )
-    ..listen<bool>(onboardingDoneProvider, (_, done) {
-      final (status, user, _) = authChanges.value;
-      authChanges.value = (status, user, done);
-    });
+    ..listen<bool>(onboardingDoneProvider, (_, __) => authChanges.refresh())
+    ..listen<bool>(splashHoldProvider, (_, __) => authChanges.refresh());
 
   final router = GoRouter(
     navigatorKey: _rootNavigatorKey,
@@ -177,6 +173,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ref.read(authProvider),
       state.uri.path,
       onboardingDone: ref.read(onboardingDoneProvider),
+      holdSplash: ref.read(splashHoldProvider),
     ),
   );
 
@@ -186,6 +183,12 @@ final routerProvider = Provider<GoRouter>((ref) {
   });
   return router;
 });
+
+/// The router's `refreshListenable`: the providers it listens to decide
+/// when, it only passes the signal on.
+class _RouterRefresh extends ChangeNotifier {
+  void refresh() => notifyListeners();
+}
 
 StatefulShellRoute _shell(
   _ShellRole role,

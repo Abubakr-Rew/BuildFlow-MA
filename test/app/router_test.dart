@@ -61,13 +61,23 @@ const _sections = {
   UserRole.worker: Routes.workerReports,
 };
 
-/// [authRedirect] on an install that has already seen the onboarding.
+/// [authRedirect] on an install that has already seen the onboarding, once
+/// the splash has let go.
 String? _redirect(AuthState auth, String path) =>
-    authRedirect(auth, path, onboardingDone: true);
+    authRedirect(auth, path, onboardingDone: true, holdSplash: false);
 
 /// [authRedirect] on the first launch, before the onboarding is seen.
 String? _firstLaunch(AuthState auth, String path) =>
-    authRedirect(auth, path, onboardingDone: false);
+    authRedirect(auth, path, onboardingDone: false, holdSplash: false);
+
+/// [authRedirect] while the splash text is still fading in.
+String? _held(AuthState auth, String path, {bool onboardingDone = true}) =>
+    authRedirect(
+      auth,
+      path,
+      onboardingDone: onboardingDone,
+      holdSplash: true,
+    );
 
 void main() {
   group('authRedirect', () {
@@ -84,6 +94,21 @@ void main() {
       expect(_firstLaunch(restoring, Routes.splash), isNull);
       expect(_firstLaunch(restoring, Routes.onboarding), Routes.splash);
       expect(_firstLaunch(restoring, Routes.login), Routes.splash);
+    });
+
+    test('the splash hold keeps a known user on splash until released', () {
+      for (final auth in [_signedOut, _signedIn(UserRole.owner)]) {
+        expect(_held(auth, Routes.splash), isNull);
+        expect(_held(auth, Routes.splash, onboardingDone: false), isNull);
+        expect(_held(auth, Routes.login), Routes.splash);
+        expect(_held(auth, Routes.ownerProjects), Routes.splash);
+      }
+      // Released: the restored session decides at once.
+      expect(_redirect(_signedOut, Routes.splash), Routes.login);
+      expect(
+        _redirect(_signedIn(UserRole.owner), Routes.splash),
+        Routes.ownerProjects,
+      );
     });
 
     test('first launch: a signed-out user is sent to the onboarding', () {

@@ -12,11 +12,12 @@ import 'package:buildflow/features/profile/presentation/providers/profile_provid
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  final binding = WidgetsFlutterBinding.ensureInitialized();
 
   // A build without a usable backend stops here, on a screen that says
   // why, rather than starting on demo data or failing on the first request.
@@ -29,6 +30,12 @@ Future<void> main() async {
     return;
   }
   debugPrint('Backend: ${config.backend.name}');
+
+  // The native splash stays until SplashScreen's first frame is ready
+  // (it calls FlutterNativeSplash.remove()), and that frame draws the same
+  // logo at the same place, so the switch can't be seen. After the config
+  // check: ConfigErrorApp never removes it.
+  FlutterNativeSplash.preserve(widgetsBinding: binding);
 
   // The bundled Inter font is under the OFL, which travels with the font.
   LicenseRegistry.addLicense(() async* {
