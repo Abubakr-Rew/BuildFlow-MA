@@ -3,7 +3,7 @@ import 'package:buildflow/app/theme/app_theme.dart';
 import 'package:buildflow/core/storage/storage_providers.dart';
 import 'package:buildflow/core/widgets/app_logo.dart';
 import 'package:buildflow/features/auth/presentation/providers/auth_provider.dart';
-import 'package:buildflow/features/auth/presentation/providers/splash_hold_provider.dart';
+import 'package:buildflow/features/auth/presentation/providers/launch_phase_provider.dart';
 import 'package:buildflow/features/auth/presentation/screens/splash_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,22 +15,34 @@ import '../../../../helpers/test_app.dart';
 void main() {
   final l10n = AppLocalizationsRu();
 
-  double opacityOf(WidgetTester tester, String text) {
+  /// The opacity the splash itself gives [of] (the route's own transition
+  /// is outside SplashScreen).
+  double opacityOf(WidgetTester tester, Finder of) {
     final opacity = tester.widget<Opacity>(
-      find.ancestor(of: find.text(text), matching: find.byType(Opacity)).first,
+      find
+          .ancestor(
+            of: of,
+            matching: find.descendant(
+              of: find.byType(SplashScreen),
+              matching: find.byType(Opacity),
+            ),
+          )
+          .first,
     );
     return opacity.opacity;
   }
 
-  ProviderContainer containerOf(WidgetTester tester) =>
-      ProviderScope.containerOf(tester.element(find.byType(SplashScreen)));
+  double logoOpacity(WidgetTester tester) =>
+      opacityOf(tester, find.byType(AppLogo));
+  double textOpacity(WidgetTester tester) =>
+      opacityOf(tester, find.text(l10n.appName));
 
-  for (final dark in [false, true]) {
-    testWidgets(
-        'the first frame matches the native splash: a still 100×100 logo '
-        'in the center, no text yet (${dark ? 'dark' : 'light'})',
-        (tester) async {
-      await pumpTestApp(
+  LaunchPhase phase(WidgetTester tester) =>
+      ProviderScope.containerOf(tester.element(find.byType(SplashScreen)))
+          .read(launchPhaseProvider);
+
+  Future<void> pumpSplash(WidgetTester tester, {bool dark = false}) =>
+      pumpTestApp(
         tester,
         const SplashScreen(),
         theme: dark ? AppTheme.dark : AppTheme.light,
@@ -39,99 +51,110 @@ void main() {
         ],
       );
 
+  /// Moves the clock to [ms] after the first frame, a frame at a time, as a
+  /// device would (a single long pump would start animations late).
+  Future<void> pumpTo(WidgetTester tester, int ms, {required int now}) async {
+    for (var t = now; t < ms; t += 10) {
+      await tester.pump(Duration(milliseconds: (ms - t).clamp(0, 10)));
+    }
+  }
+
+  for (final dark in [false, true]) {
+    testWidgets(
+        'the first frame is the empty canvas like the native splash; the logo '
+        'fades in at the center (${dark ? 'dark' : 'light'})', (tester) async {
+      await pumpSplash(tester, dark: dark);
       final screen = tester.getRect(find.byType(SplashScreen));
+
+      expect(logoOpacity(tester), 0);
+      expect(textOpacity(tester), 0);
+      expect(tester.getRect(find.byType(AppLogo)).center, screen.center);
+      expect(phase(tester), LaunchPhase.splash);
+
+      await pumpTo(tester, 300, now: 0);
+      expect(logoOpacity(tester), inExclusiveRange(0, 1));
+      expect(tester.getRect(find.byType(AppLogo)).center, screen.center);
+
+      // The ticker starts a frame after the first one.
+      await pumpTo(tester, 620, now: 300);
+      expect(logoOpacity(tester), 1);
       final logo = tester.getRect(find.byType(AppLogo));
       expect(logo.size, const Size.square(SplashScreen.logoSize));
       expect(logo.center, screen.center);
-      // No fade or scale around the logo inside the splash.
-      expect(
-        find.ancestor(
-          of: find.byType(AppLogo),
-          matching: find.descendant(
-            of: find.byType(SplashScreen),
-            matching: find.byWidgetPredicate(
-              (w) =>
-                  w is FadeTransition ||
-                  w is ScaleTransition ||
-                  w is Opacity ||
-                  w is Transform,
-            ),
-          ),
-        ),
-        findsNothing,
-      );
 
-      expect(opacityOf(tester, l10n.appName), 0);
-      expect(opacityOf(tester, l10n.appTagline), 0);
-      expect(containerOf(tester).read(splashHoldProvider), isTrue);
+      await pumpTo(tester, 900, now: 620);
+      expect(textOpacity(tester), 1);
+      // The fake restore is done by now, but the splash stays to be seen.
+      expect(phase(tester), LaunchPhase.splash);
 
-      // The timers (text, hold, indicator, the fake restore's < 0.8 s) need
-      // the clock to move; then the indicator is gone and everything settles.
-      await tester.pump(SplashScreen.minDuration);
+      await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
-      expect(opacityOf(tester, l10n.appName), 1);
-      expect(opacityOf(tester, l10n.appTagline), 1);
-      expect(find.byType(CircularProgressIndicator), findsNothing);
-      // The logo didn't move.
-      expect(tester.getRect(find.byType(AppLogo)), logo);
-
-      final container = containerOf(tester);
-      expect(container.read(splashHoldProvider), isFalse);
-      expect(container.read(authProvider).status, isNot(AuthStatus.initial));
     });
   }
 
-  testWidgets('the text fades in after 150 ms by 550 ms, and the splash '
-      'stays until 1.5 s', (tester) async {
-    await pumpTestApp(
-      tester,
-      const SplashScreen(),
-      overrides: [
-        secureStorageProvider.overrideWithValue(MemorySecureStorage()),
-      ],
-    );
-    // Times from the first frame.
-    await tester.pump(const Duration(milliseconds: 140));
-    expect(opacityOf(tester, l10n.appName), 0);
+  testWidgets('the text fades in after the logo has started, overlapping it',
+      (tester) async {
+    await pumpSplash(tester);
+    await pumpTo(tester, 340, now: 0);
+    expect(textOpacity(tester), 0);
+    expect(logoOpacity(tester), greaterThan(0.5));
 
-    await tester.pump(const Duration(milliseconds: 10)); // 150: fade starts
-    await tester.pump(const Duration(milliseconds: 200)); // 350
-    final halfway = opacityOf(tester, l10n.appName);
-    expect(halfway, greaterThan(0));
-    expect(halfway, lessThan(1));
-    expect(containerOf(tester).read(splashHoldProvider), isTrue);
+    await pumpTo(tester, 550, now: 340);
+    expect(textOpacity(tester), inExclusiveRange(0, 1));
+    expect(logoOpacity(tester), lessThan(1));
 
-    await tester.pump(const Duration(milliseconds: 200)); // 550
-    expect(opacityOf(tester, l10n.appName), 1);
-    // The fake restore is done by now, but the splash stays to be seen.
-    expect(containerOf(tester).read(splashHoldProvider), isTrue);
-
-    await tester.pump(const Duration(milliseconds: 940)); // 1490
-    expect(containerOf(tester).read(splashHoldProvider), isTrue);
-    await tester.pump(const Duration(milliseconds: 10)); // 1500
-    expect(containerOf(tester).read(splashHoldProvider), isFalse);
-
+    await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
   });
 
-  testWidgets('with animations off the text shows at once', (tester) async {
+  testWidgets('after 1.4 s the splash fades out, then lets the router go on',
+      (tester) async {
+    await pumpSplash(tester);
+    await pumpTo(tester, 1390, now: 0);
+    expect(phase(tester), LaunchPhase.splash);
+    expect(logoOpacity(tester), 1);
+    expect(
+      ProviderScope.containerOf(tester.element(find.byType(SplashScreen)))
+          .read(authProvider)
+          .status,
+      isNot(AuthStatus.initial),
+    );
+
+    await pumpTo(tester, 1580, now: 1390); // halfway through the exit
+    expect(logoOpacity(tester), inExclusiveRange(0, 1));
+    expect(textOpacity(tester), inExclusiveRange(0, 1));
+    expect(phase(tester), LaunchPhase.splash);
+
+    await pumpTo(tester, 1800, now: 1580);
+    expect(logoOpacity(tester), 0);
+    expect(textOpacity(tester), 0);
+    expect(phase(tester), LaunchPhase.entering);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    // The next screen's entrance is over; later screens open as usual.
+    await tester.pump(LaunchPhaseNotifier.entranceDuration * 2);
+    expect(phase(tester), LaunchPhase.done);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('with animations off everything shows at once and leaves at once',
+      (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
 
-    await pumpTestApp(
-      tester,
-      const SplashScreen(),
-      overrides: [
-        secureStorageProvider.overrideWithValue(MemorySecureStorage()),
-      ],
-    );
+    await pumpSplash(tester);
     await tester.pump();
-    expect(opacityOf(tester, l10n.appName), 1);
+    expect(logoOpacity(tester), 1);
+    expect(textOpacity(tester), 1);
     // Still held for the same time: no animation, but it must be seen.
-    expect(containerOf(tester).read(splashHoldProvider), isTrue);
+    expect(phase(tester), LaunchPhase.splash);
+
     await tester.pump(SplashScreen.minDuration);
-    expect(containerOf(tester).read(splashHoldProvider), isFalse);
+    expect(phase(tester), LaunchPhase.entering);
+    expect(logoOpacity(tester), 1);
+
+    await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
   });
 }
