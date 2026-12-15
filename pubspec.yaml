@@ -1,7 +1,7 @@
 name: buildflow
 description: "BuildFlow — Daily photo reports for construction sites"
 publish_to: 'none'
-version: 0.1.0+4
+version: 0.1.0+5
 
 environment:
   sdk: ^3.13.4
@@ -60,6 +60,8 @@ dev_dependencies:
   json_serializable: ^6.9.0
   # Generates the launcher icons; not part of the app
   flutter_launcher_icons: 0.14.4
+  # Generates the native launch screens; not part of the app
+  flutter_native_splash: 2.4.8
 
 # After a change in assets/icon/: dart run flutter_launcher_icons, then
 # git checkout -- ios/Runner.xcodeproj/project.pbxproj (the package breaks it, and it needs no change)
@@ -74,6 +76,27 @@ flutter_launcher_icons:
   adaptive_icon_foreground: assets/icon/app_icon_foreground.png
   adaptive_icon_foreground_inset: 0
 
+# Native launch screen, shown until Flutter draws its first frame (then the
+# SplashScreen route takes over). After a change here or in assets/icon/:
+# dart run flutter_native_splash:create, then
+# git checkout -- ios/Runner.xcodeproj/project.pbxproj if it changed (it needs no change), and
+# git checkout -- ios/Runner/Info.plist (2.4.8 only reindents it and adds the default UIStatusBarHidden).
+flutter_native_splash:
+  color: "#F4F2EE"
+  image: assets/icon/app_icon_foreground.png
+  # The light tile keeps the graphite part of the mark visible on the dark background.
+  color_dark: "#121417"
+  image_dark: assets/icon/app_icon.png
+  android_12:
+    color: "#F4F2EE"
+    image: assets/icon/app_icon_foreground.png
+    icon_background_color: "#F4F2EE"
+    color_dark: "#121417"
+    image_dark: assets/icon/app_icon_foreground.png
+    icon_background_color_dark: "#F4F2EE"
+  ios: true
+  web: false
+
 flutter:
   generate: true
   uses-material-design: true
@@ -81,6 +104,8 @@ flutter:
   assets:
     # Registered in main.dart, so the license ships with the fonts.
     - assets/fonts/inter/OFL.txt
+    # The app mark drawn by AppLogo (the rest of assets/icon/ is only for the generators).
+    - assets/icon/app_icon.png
 
   # Inter 4.1 (https://github.com/rsms/inter), static weights used by the app.
   fonts:
