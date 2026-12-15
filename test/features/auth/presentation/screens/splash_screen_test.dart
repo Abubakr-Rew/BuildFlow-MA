@@ -67,7 +67,7 @@ void main() {
 
       // The timers (text, hold, indicator, the fake restore's < 0.8 s) need
       // the clock to move; then the indicator is gone and everything settles.
-      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(SplashScreen.minDuration);
       await tester.pumpAndSettle();
       expect(opacityOf(tester, l10n.appName), 1);
       expect(opacityOf(tester, l10n.appTagline), 1);
@@ -81,8 +81,8 @@ void main() {
     });
   }
 
-  testWidgets('the text fades in after 150 ms and the hold ends at 550 ms',
-      (tester) async {
+  testWidgets('the text fades in after 150 ms by 550 ms, and the splash '
+      'stays until 1.5 s', (tester) async {
     await pumpTestApp(
       tester,
       const SplashScreen(),
@@ -103,9 +103,14 @@ void main() {
 
     await tester.pump(const Duration(milliseconds: 200)); // 550
     expect(opacityOf(tester, l10n.appName), 1);
+    // The fake restore is done by now, but the splash stays to be seen.
+    expect(containerOf(tester).read(splashHoldProvider), isTrue);
+
+    await tester.pump(const Duration(milliseconds: 940)); // 1490
+    expect(containerOf(tester).read(splashHoldProvider), isTrue);
+    await tester.pump(const Duration(milliseconds: 10)); // 1500
     expect(containerOf(tester).read(splashHoldProvider), isFalse);
 
-    await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
   });
 
@@ -123,8 +128,10 @@ void main() {
     );
     await tester.pump();
     expect(opacityOf(tester, l10n.appName), 1);
+    // Still held for the same time: no animation, but it must be seen.
+    expect(containerOf(tester).read(splashHoldProvider), isTrue);
+    await tester.pump(SplashScreen.minDuration);
     expect(containerOf(tester).read(splashHoldProvider), isFalse);
-    await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
   });
 }

@@ -35,9 +35,11 @@ class SplashScreen extends ConsumerStatefulWidget {
   static const indicatorDelay = Duration(milliseconds: 600);
   static const indicatorFade = Duration(milliseconds: 200);
 
-  /// How long the splash stays at least, from its first frame: until the
-  /// text has faded in, so a fast restore doesn't flash it away.
-  static const minDuration = Duration(milliseconds: 550);
+  /// How long the splash stays at least, from its first frame: the text
+  /// fades in by 550 ms and then stays about a second, so a fast restore
+  /// doesn't flash the splash away before it can be seen. A slower restore
+  /// leaves as soon as it is done.
+  static const minDuration = Duration(milliseconds: 1500);
 
   @override
   ConsumerState<SplashScreen> createState() => _SplashScreenState();
@@ -70,15 +72,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     if (!mounted) return;
     FlutterNativeSplash.remove();
 
-    void releaseHold() => ref.read(splashHoldProvider.notifier).release();
     if (MediaQuery.disableAnimationsOf(context)) {
-      // Nothing to wait for: the text is there at once.
-      _text.value = 1;
-      releaseHold();
+      _text.value = 1; // no fade: the text is there at once
     } else {
       _after(SplashScreen.textDelay, () => unawaited(_text.forward()));
-      _after(SplashScreen.minDuration, releaseHold);
     }
+    _after(
+      SplashScreen.minDuration,
+      () => ref.read(splashHoldProvider.notifier).release(),
+    );
     _after(SplashScreen.indicatorDelay, () {
       if (_restoring) setState(() => _showIndicator = true);
     });
