@@ -13,7 +13,7 @@ flutter pub get                                           # зависимост
 dart run build_runner build --delete-conflicting-outputs  # freezed / json_serializable
 flutter gen-l10n                                          # после правки app_ru.arb
 dart run flutter_launcher_icons                           # после правки assets/icon/ (см. «Подводные камни»)
-py -3 tool/make_splash_images.py                          # картинки сплэша из assets/icon/app_icon.png (Pillow)
+py -3 tool/make_splash_images.py                          # прозрачная иконка сплэша Android 12+ (Pillow)
 dart run flutter_native_splash:create                     # после правки сплэша или его картинок (там же)
 flutter run                                               # на подключённом устройстве, демо-данные
 flutter run --dart-define-from-file=env/local.env         # с локальным Supabase (README: adb reverse, env)
@@ -288,15 +288,23 @@ UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_l
   В тестах `FullApp.pump` и роутер стартуют с пройденным онбордингом (`SeenOnboarding`); первый запуск —
   `FullApp.pump(onboardingDone: false)` и `SharedPreferences.setMockInitialValues({})`.
 - `routerProvider` создаёт `GoRouter` один раз. `refreshListenable` срабатывает, когда в `authProvider` меняется
-  `(status, user)` или меняются `onboardingDoneProvider` и `splashHoldProvider`. После login, join, logout и
+  `(status, user)`, `onboardingDoneProvider` или `launchPhaseProvider.holdsSplash`. После login, join, logout и
   restoreSession **не вызывать `context.go`**: достаточно сменить состояние в `AuthNotifier`.
-- Запуск без шва: main.dart вызывает `FlutterNativeSplash.preserve` (после проверки конфигурации: `ConfigErrorApp`
-  его не снимает), `SplashScreen` снимает нативный сплэш после своего первого кадра. Этот кадр совпадает с нативным:
-  `AppLogo(size: 100)` по центру всего экрана (без `SafeArea`) на `canvas`, неподвижный и непрозрачный. Под логотипом
-  через 150 мс за 400 мс проявляется название (подъём на 8 dp), индикатор — если сессия восстанавливается дольше
-  600 мс. `splashHoldProvider` держит сплэш минимум 550 мс от первого кадра (при `disableAnimations` — нет), потом
-  redirect уводит сразу. Нативный сплэш рисуется в теме телефона, Flutter — в теме из профиля: если они разные,
-  фон один раз сменится.
+- Запуск: нативный сплэш — только фон `canvas`. main.dart вызывает `FlutterNativeSplash.preserve` (после проверки
+  конфигурации: `ConfigErrorApp` его не снимает), `SplashScreen` снимает его после своего первого кадра — такого же
+  пустого фона, поэтому шва нет. Дальше всё во Flutter (константы в `SplashScreen`):
+  - логотип `AppLogo(size: 100)` по центру всего экрана (без `SafeArea`) за 600 мс проявляется и вырастает с 0.88;
+    с 350 мс за 500 мс проявляется название (подъём на 12 dp); индикатор — если сессия восстанавливается дольше 600 мс;
+  - минимум 1,4 с от первого кадра и сессия известна → сплэш за 350 мс гаснет (логотип растёт до 1.06), потом
+    `launchPhaseProvider` (`splash → entering → done`) отпускает redirect;
+  - экран после сплэша (онбординг, вход, вкладки роли) — `_FadePage` в router.dart: проявление с масштабом 0.98 → 1
+    за 400 мс, только в фазе `entering`. Позже онбординг и вход появляются в один кадр (выход из аккаунта:
+    `logout_flow_test`), вкладки после входа — тем же проявлением за 300 мс. У `_FadePage` один тип при любой
+    длительности: иначе перестройка роутера заменила бы маршрут;
+  - при `disableAnimations` всё видно сразу и без переходов, удержание 1,4 с то же.
+
+  Нативный сплэш рисуется в теме телефона, Flutter — в теме из профиля: если они разные, фон один раз сменится.
+  В тестах запуск целиком: `FullApp.pump(settle: false)` (test/app/launch_transition_test.dart).
 - `/projects/:id`, `/reports/:id`, `/chats/:id` и `/people` (поиск людей) — роуты верхнего уровня вне shell, поэтому
   открываются поверх навигации. Открывать через `context.push(Routes.project(id))` / `Routes.report(id)` /
   `Routes.chat(id)` / `Routes.peopleSearch`.
@@ -593,15 +601,13 @@ UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_l
   - Под прозрачными пикселями слоя лежит цвет знака, а не чёрный: пакет уменьшает картинку, усредняя RGB без учёта
     прозрачности, и чёрный дал бы тёмную кайму по краям.
 - Нативный сплэш — `flutter_native_splash` 2.4.8 (обычная зависимость ради `preserve` / `remove`), конфиг в pubspec.yaml:
-  фон — ровно `canvasLight` `#F3F2EE` / `canvasDark` `#121417`, картинки из `assets/splash/` (в приложение не входят).
-  - `splash_logo.png` — тайл 400 px (значок со скруглением 112 px, снаружи прозрачно), пакет берёт его как 4× → 100 dp,
-    как `AppLogo(size: 100)`. `splash_logo_android12.png` — 960 px, тот же тайл в центре: на Android 12+ это 240 dp,
-    тайл 100 dp влезает в круг 160 dp, фон круга = canvas.
-  - Картинки делает `py -3 tool/make_splash_images.py` (Pillow) из `assets/icon/app_icon.png`; голый `python` здесь —
-    заглушка Microsoft Store. Затем `dart run flutter_native_splash:create` и `git checkout -- ios/Runner/Info.plist`
+  фон — ровно `canvasLight` `#F3F2EE` / `canvasDark` `#121417`, без логотипа (он проявляется во Flutter).
+  - Android 12+ без картинки показал бы значок приложения, поэтому там `assets/splash/splash_blank_android12.png` —
+    прозрачная 960 px на круге цвета фона. Её делает `py -3 tool/make_splash_images.py` (Pillow); голый `python`
+    здесь — заглушка Microsoft Store.
+  - После правки конфига — `dart run flutter_native_splash:create`, затем `git checkout -- ios/Runner/Info.plist`
     (пакет только переформатирует его и добавляет `UIStatusBarHidden = false`), а `ios/Runner.xcodeproj/project.pbxproj`
-    — если изменился. Размер или радиус логотипа менять в трёх местах сразу: скрипт, `SplashScreen.logoSize`, `AppLogo`.
-  - На Android до 15 Flutter может не рисовать под навигационной панелью, и центр сдвинется на полвысоты панели.
+    — если изменился.
   `flutter pub get` / `pub add` здесь иногда удаляет `lib/app/l10n/generated/`: вернуть — `flutter gen-l10n`.
 - Тесты репозиториев Supabase — настоящий `SupabaseClient` поверх `MockClient` (`FakeSupabase` в test/helpers:
   `rpc` / `rpcFails` / `function` / `on`, `FakeReply.auth` для ошибок GoTrue, `signIn(userId)` кладёт сессию; Dio

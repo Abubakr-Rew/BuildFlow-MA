@@ -5,7 +5,7 @@ import 'package:buildflow/core/photos/photo_providers.dart';
 import 'package:buildflow/core/widgets/bf_bottom_nav.dart';
 import 'package:buildflow/features/auth/domain/entities/user.dart';
 import 'package:buildflow/features/auth/presentation/providers/auth_provider.dart';
-import 'package:buildflow/features/auth/presentation/providers/splash_hold_provider.dart';
+import 'package:buildflow/features/auth/presentation/providers/launch_phase_provider.dart';
 import 'package:buildflow/features/auth/presentation/screens/join_screen.dart';
 import 'package:buildflow/features/auth/presentation/screens/login_screen.dart';
 import 'package:buildflow/features/auth/presentation/screens/reset_password_screen.dart';
@@ -72,7 +72,7 @@ String? authRedirect(
   return null;
 }
 
-/// The app router. Built once; auth, onboarding and splash-hold changes
+/// The app router. Built once; auth, onboarding and launch-phase changes
 /// re-run [authRedirect] through `refreshListenable` instead of recreating
 /// the router.
 final routerProvider = Provider<GoRouter>((ref) {
@@ -85,33 +85,47 @@ final routerProvider = Provider<GoRouter>((ref) {
       (_, __) => authChanges.refresh(),
     )
     ..listen<bool>(onboardingDoneProvider, (_, __) => authChanges.refresh())
-    ..listen<bool>(splashHoldProvider, (_, __) => authChanges.refresh());
+    ..listen<bool>(
+      launchPhaseProvider.select((p) => p.holdsSplash),
+      (_, __) => authChanges.refresh(),
+    );
+
+  // The screen the splash leaves for fades in; later the same screens
+  // open with their own transitions.
+  Duration afterSplash(Duration otherwise) =>
+      ref.read(launchPhaseProvider) == LaunchPhase.entering
+          ? LaunchPhaseNotifier.entranceDuration
+          : otherwise;
 
   final router = GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: Routes.splash,
     refreshListenable: authChanges,
     routes: [
-      // The splash, the onboarding and the login screen take over the whole
-      // app (start, logout, a session that ended), so they appear in one
-      // frame: a fade would show the screen being left, already without its
-      // user, through the incoming one.
+      // The splash plays its own exit; the screen after it fades in.
       GoRoute(
         path: Routes.splash,
         pageBuilder: (_, state) =>
             NoTransitionPage(key: state.pageKey, child: const SplashScreen()),
       ),
+      // The onboarding and the login screen otherwise take over the whole
+      // app (logout, a session that ended) in one frame: a fade would show
+      // the screen being left, already without its user, through them.
       GoRoute(
         path: Routes.onboarding,
-        pageBuilder: (_, state) => NoTransitionPage(
+        pageBuilder: (_, state) => _FadePage(
           key: state.pageKey,
+          duration: afterSplash(Duration.zero),
           child: const OnboardingScreen(),
         ),
       ),
       GoRoute(
         path: Routes.login,
-        pageBuilder: (_, state) =>
-            NoTransitionPage(key: state.pageKey, child: const LoginScreen()),
+        pageBuilder: (_, state) => _FadePage(
+          key: state.pageKey,
+          duration: afterSplash(Duration.zero),
+          child: const LoginScreen(),
+        ),
       ),
       GoRoute(
         path: Routes.join,
@@ -144,7 +158,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
 
       // Director shell: Объекты · Команда · Чаты · Отчёты · Профиль
-      _shell(_ShellRole.owner, [
+      _shell(_ShellRole.owner, afterSplash, [
         (Routes.ownerProjects, const ProjectListScreen()),
         (Routes.ownerTeam, const TeamListScreen()),
         (Routes.ownerChats, const ChatListScreen()),
@@ -153,7 +167,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ]),
 
       // Foreman shell: Объекты · Чаты · Отчёт · История · Профиль
-      _shell(_ShellRole.foreman, [
+      _shell(_ShellRole.foreman, afterSplash, [
         (Routes.foremanProjects, const ProjectListScreen()),
         (Routes.foremanChats, const ChatListScreen()),
         (Routes.foremanNewReport, const NewReportScreen()),
@@ -162,7 +176,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ]),
 
       // Worker shell: Объекты · Чаты · Отчёты · Профиль
-      _shell(_ShellRole.worker, [
+      _shell(_ShellRole.worker, afterSplash, [
         (Routes.workerProjects, const ProjectListScreen()),
         (Routes.workerChats, const ChatListScreen()),
         (Routes.workerReports, const ReportListScreen()),
@@ -173,7 +187,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ref.read(authProvider),
       state.uri.path,
       onboardingDone: ref.read(onboardingDoneProvider),
-      holdSplash: ref.read(splashHoldProvider),
+      holdSplash: ref.read(launchPhaseProvider).holdsSplash,
     ),
   );
 
@@ -190,12 +204,52 @@ class _RouterRefresh extends ChangeNotifier {
   void refresh() => notifyListeners();
 }
 
+/// Fades in with a slight zoom over `duration`; a zero duration is a cut.
+/// One page type whatever the duration, so a rebuild with another one
+/// updates the route instead of replacing it.
+class _FadePage extends CustomTransitionPage<void> {
+  const _FadePage({
+    required LocalKey super.key,
+    required Duration duration,
+    required super.child,
+  }) : super(
+          transitionDuration: duration,
+          reverseTransitionDuration: duration,
+          transitionsBuilder: _fadeIn,
+        );
+
+  static final _opacity = CurveTween(curve: Curves.easeOutCubic);
+  static final _scale = Tween<double>(begin: 0.98, end: 1)
+      .chain(CurveTween(curve: Curves.easeOutCubic));
+
+  static Widget _fadeIn(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return FadeTransition(
+      opacity: animation.drive(_opacity),
+      child: ScaleTransition(scale: animation.drive(_scale), child: child),
+    );
+  }
+}
+
+/// How long a role's shell takes to fade in after login.
+const _shellFadeDuration = Duration(milliseconds: 300);
+
 StatefulShellRoute _shell(
   _ShellRole role,
+  Duration Function(Duration otherwise) afterSplash,
   List<(String, Widget)> tabs,
 ) {
   return StatefulShellRoute.indexedStack(
-    builder: (context, state, shell) => _RoleShell(role: role, shell: shell),
+    pageBuilder: (context, state, shell) => _FadePage(
+      key: state.pageKey,
+      duration: afterSplash(_shellFadeDuration),
+      child: _RoleShell(role: role, shell: shell),
+    ),
     branches: [
       for (final (path, screen) in tabs)
         StatefulShellBranch(

@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// App mark: the launcher icon's artwork (assets/icon/app_icon.png) with
-/// rounded corners. The native splash images are cut from the same file
-/// the same way (tool/make_splash_images.py).
+/// rounded corners.
 class AppLogo extends StatelessWidget {
   const AppLogo({this.size = 72, super.key});
 

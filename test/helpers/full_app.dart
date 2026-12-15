@@ -53,6 +53,8 @@ class FullApp {
     List<Override> overrides = const [],
     bool dark = false,
     bool onboardingDone = true,
+    // false: returns on the first frame (the splash), to follow the launch.
+    bool settle = true,
   }) async {
     tester.view
       ..physicalSize = const Size(1080, 2340)
@@ -86,7 +88,7 @@ class FullApp {
       ),
     );
     final app = FullApp._(tester, container, router);
-    await app.settle();
+    if (settle) await app.settle();
     return app;
   }
 
