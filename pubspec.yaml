@@ -78,26 +78,23 @@ flutter_launcher_icons:
   adaptive_icon_foreground: assets/icon/app_icon_foreground.png
   adaptive_icon_foreground_inset: 0
 
-# Native launch screen. main() keeps it until SplashScreen's first frame, which
-# draws the same tile at the same place on the same background (AppColors.canvasLight /
-# canvasDark), so the switch can't be seen. The images come from
-# py -3 tool/make_splash_images.py (after a change in assets/icon/app_icon.png).
+# Native launch screen: the canvas color only (AppColors.canvasLight / canvasDark).
+# main() keeps it until SplashScreen's first frame, which is the same empty canvas;
+# the logo then fades in on SplashScreen, so nothing pops in at the tap.
 # After a change here: dart run flutter_native_splash:create, then
 # git checkout -- ios/Runner.xcodeproj/project.pbxproj if it changed (it needs no change), and
 # git checkout -- ios/Runner/Info.plist (2.4.8 only reindents it and adds the default UIStatusBarHidden).
 flutter_native_splash:
   color: "#F3F2EE"
   color_dark: "#121417"
-  # 400 px taken as 4x: 100 dp, as AppLogo(size: 100).
-  image: assets/splash/splash_logo.png
-  image_dark: assets/splash/splash_logo.png
   android_12:
     color: "#F3F2EE"
     color_dark: "#121417"
-    # 960 px with an icon background: 240 dp, the 100 dp tile inside the 160 dp circle.
-    image: assets/splash/splash_logo_android12.png
-    image_dark: assets/splash/splash_logo_android12.png
-    # The canvas color, so the circle doesn't show.
+    # Android 12+ always draws an icon (the launcher icon if none is given): a
+    # transparent one from py -3 tool/make_splash_images.py, on a circle of the
+    # canvas color, shows nothing.
+    image: assets/splash/splash_blank_android12.png
+    image_dark: assets/splash/splash_blank_android12.png
     icon_background_color: "#F3F2EE"
     icon_background_color_dark: "#121417"
   ios: true
