@@ -40,6 +40,7 @@ class BuildFlowThemeExtension extends ThemeExtension<BuildFlowThemeExtension> {
     required this.onBubbleOwn,
     required this.onBubbleOwnSecondary,
     required this.matchHighlight,
+    required this.accentTint,
     required this.active,
     required this.paused,
     required this.danger,
@@ -87,6 +88,9 @@ class BuildFlowThemeExtension extends ThemeExtension<BuildFlowThemeExtension> {
   /// Background of the matched part of a name in search results:
   /// translucent [accent] over the card, under [textPrimary].
   final Color matchHighlight;
+
+  /// Translucent [accent] behind a large accent icon (onboarding).
+  final Color accentTint;
 
   /// Status tones: in progress / report sent.
   final ToneColors active;
@@ -141,6 +145,9 @@ class BuildFlowThemeExtension extends ThemeExtension<BuildFlowThemeExtension> {
     matchHighlight: AppColors.accent.withValues(
       alpha: AppColors.matchHighlightOpacityLight,
     ),
+    accentTint: AppColors.accent.withValues(
+      alpha: AppColors.accentTintOpacityLight,
+    ),
     active: const ToneColors(
       fg: AppColors.activeFgLight,
       bg: AppColors.activeBgLight,
@@ -185,6 +192,9 @@ class BuildFlowThemeExtension extends ThemeExtension<BuildFlowThemeExtension> {
     matchHighlight: AppColors.accent.withValues(
       alpha: AppColors.matchHighlightOpacityDark,
     ),
+    accentTint: AppColors.accent.withValues(
+      alpha: AppColors.accentTintOpacityDark,
+    ),
     active: const ToneColors(
       fg: AppColors.activeFgDark,
       bg: AppColors.activeBgDark,
@@ -228,6 +238,7 @@ class BuildFlowThemeExtension extends ThemeExtension<BuildFlowThemeExtension> {
     Color? onBubbleOwn,
     Color? onBubbleOwnSecondary,
     Color? matchHighlight,
+    Color? accentTint,
     ToneColors? active,
     ToneColors? paused,
     ToneColors? danger,
@@ -255,6 +266,7 @@ class BuildFlowThemeExtension extends ThemeExtension<BuildFlowThemeExtension> {
       onBubbleOwn: onBubbleOwn ?? this.onBubbleOwn,
       onBubbleOwnSecondary: onBubbleOwnSecondary ?? this.onBubbleOwnSecondary,
       matchHighlight: matchHighlight ?? this.matchHighlight,
+      accentTint: accentTint ?? this.accentTint,
       active: active ?? this.active,
       paused: paused ?? this.paused,
       danger: danger ?? this.danger,
@@ -291,6 +303,7 @@ class BuildFlowThemeExtension extends ThemeExtension<BuildFlowThemeExtension> {
       onBubbleOwn: c(onBubbleOwn, other.onBubbleOwn),
       onBubbleOwnSecondary: c(onBubbleOwnSecondary, other.onBubbleOwnSecondary),
       matchHighlight: c(matchHighlight, other.matchHighlight),
+      accentTint: c(accentTint, other.accentTint),
       active: active.lerpTo(other.active, t),
       paused: paused.lerpTo(other.paused, t),
       danger: danger.lerpTo(other.danger, t),

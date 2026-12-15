@@ -7,6 +7,7 @@ import 'package:buildflow/core/photos/photo_providers.dart';
 import 'package:buildflow/core/remote_files/remote_files_providers.dart';
 import 'package:buildflow/core/storage/storage_providers.dart';
 import 'package:buildflow/core/supabase/secure_session_storage.dart';
+import 'package:buildflow/features/onboarding/presentation/providers/onboarding_provider.dart';
 import 'package:buildflow/features/profile/presentation/providers/profile_provider.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -45,8 +46,12 @@ Future<void> main() async {
 
   // Restore the saved theme before the first frame, so a dark-theme user
   // doesn't see the light theme flash on every launch.
+  // The onboarding flag too: the router's redirect reads it synchronously.
   final container = ProviderContainer();
-  await container.read(themeModeProvider.notifier).restore();
+  await Future.wait([
+    container.read(themeModeProvider.notifier).restore(),
+    container.read(onboardingDoneProvider.notifier).restore(),
+  ]);
 
   // The stored session is read here (secure storage, with timeouts) and
   // refreshed in the background; AuthNotifier restores the user on the

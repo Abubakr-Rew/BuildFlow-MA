@@ -106,6 +106,60 @@ abstract class AppLocalizations {
   /// **'Фото-отчёты со стройки'**
   String get appTagline;
 
+  /// Onboarding page 1 title
+  ///
+  /// In ru, this message translates to:
+  /// **'Все объекты в одном месте'**
+  String get onboardingProjectsTitle;
+
+  /// Onboarding page 1 text
+  ///
+  /// In ru, this message translates to:
+  /// **'Директор видит все объекты компании, а прораб и строитель — только те, где работают сами.'**
+  String get onboardingProjectsBody;
+
+  /// Onboarding page 2 title
+  ///
+  /// In ru, this message translates to:
+  /// **'Отчёт с фото прямо с объекта'**
+  String get onboardingReportsTitle;
+
+  /// Onboarding page 2 text
+  ///
+  /// In ru, this message translates to:
+  /// **'Прораб отправляет отчёт за день с фотографиями, и директор сразу его видит.'**
+  String get onboardingReportsBody;
+
+  /// Onboarding page 3 title
+  ///
+  /// In ru, this message translates to:
+  /// **'Чат по каждому объекту'**
+  String get onboardingChatTitle;
+
+  /// Onboarding page 3 text
+  ///
+  /// In ru, this message translates to:
+  /// **'Директор и команда объекта общаются прямо в приложении, а не в WhatsApp.'**
+  String get onboardingChatBody;
+
+  /// Onboarding: skip to the login screen
+  ///
+  /// In ru, this message translates to:
+  /// **'Пропустить'**
+  String get onboardingSkip;
+
+  /// Onboarding: the last page's button, opens the login screen
+  ///
+  /// In ru, this message translates to:
+  /// **'Начать'**
+  String get onboardingStart;
+
+  /// Onboarding: screen reader label of the page dots
+  ///
+  /// In ru, this message translates to:
+  /// **'Страница {page} из {count}'**
+  String onboardingPageLabel(int page, int count);
+
   /// Login screen title
   ///
   /// In ru, this message translates to:

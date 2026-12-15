@@ -11,6 +11,7 @@ import 'package:buildflow/features/auth/domain/entities/user.dart';
 import 'package:buildflow/features/auth/domain/entities/user_role.dart';
 import 'package:buildflow/features/auth/presentation/providers/auth_provider.dart';
 import 'package:buildflow/features/auth/presentation/role_label.dart';
+import 'package:buildflow/features/onboarding/presentation/providers/onboarding_provider.dart';
 import 'package:buildflow/features/projects/presentation/screens/project_detail_screen.dart';
 import 'package:buildflow/features/reports/presentation/screens/report_detail_screen.dart';
 import 'package:buildflow/features/team/presentation/screens/people_search_screen.dart';
@@ -18,6 +19,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+
+import '../helpers/full_app.dart' show SeenOnboarding;
 
 // In-memory storage so FakeAuthRepository runs without platform channels.
 class _MemoryStorage extends SecureStorageService {
@@ -58,31 +61,60 @@ const _sections = {
   UserRole.worker: Routes.workerReports,
 };
 
+/// [authRedirect] on an install that has already seen the onboarding.
+String? _redirect(AuthState auth, String path) =>
+    authRedirect(auth, path, onboardingDone: true);
+
+/// [authRedirect] on the first launch, before the onboarding is seen.
+String? _firstLaunch(AuthState auth, String path) =>
+    authRedirect(auth, path, onboardingDone: false);
+
 void main() {
   group('authRedirect', () {
     test('holds every path on splash while the session is restored', () {
       const restoring = AuthState();
-      expect(authRedirect(restoring, Routes.splash), isNull);
-      expect(authRedirect(restoring, Routes.login), Routes.splash);
-      expect(authRedirect(restoring, Routes.ownerProjects), Routes.splash);
+      expect(_redirect(restoring, Routes.splash), isNull);
+      expect(_redirect(restoring, Routes.login), Routes.splash);
+      expect(_redirect(restoring, Routes.ownerProjects), Routes.splash);
+      expect(_redirect(restoring, Routes.onboarding), Routes.splash);
+    });
+
+    test('holds the first launch on splash too, not on the onboarding', () {
+      const restoring = AuthState();
+      expect(_firstLaunch(restoring, Routes.splash), isNull);
+      expect(_firstLaunch(restoring, Routes.onboarding), Routes.splash);
+      expect(_firstLaunch(restoring, Routes.login), Routes.splash);
+    });
+
+    test('first launch: a signed-out user is sent to the onboarding', () {
+      expect(_firstLaunch(_signedOut, Routes.splash), Routes.onboarding);
+      expect(_firstLaunch(_signedOut, Routes.login), Routes.onboarding);
+      expect(_firstLaunch(_signedOut, Routes.join), Routes.onboarding);
+      expect(_firstLaunch(_signedOut, Routes.resetPassword), Routes.onboarding);
+      expect(_firstLaunch(_signedOut, Routes.ownerProjects), Routes.onboarding);
+      expect(_firstLaunch(_signedOut, Routes.onboarding), isNull);
+    });
+
+    test('after the onboarding, opening it again leads to login', () {
+      expect(_redirect(_signedOut, Routes.onboarding), Routes.login);
     });
 
     test('sends a signed-out user to login', () {
-      expect(authRedirect(_signedOut, Routes.splash), Routes.login);
-      expect(authRedirect(_signedOut, Routes.ownerProjects), Routes.login);
-      expect(authRedirect(_signedOut, Routes.workerProfile), Routes.login);
-      expect(authRedirect(_signedOut, Routes.project('project-1')), Routes.login);
-      expect(authRedirect(_signedOut, Routes.report('report-1')), Routes.login);
+      expect(_redirect(_signedOut, Routes.splash), Routes.login);
+      expect(_redirect(_signedOut, Routes.ownerProjects), Routes.login);
+      expect(_redirect(_signedOut, Routes.workerProfile), Routes.login);
+      expect(_redirect(_signedOut, Routes.project('project-1')), Routes.login);
+      expect(_redirect(_signedOut, Routes.report('report-1')), Routes.login);
     });
 
     test('lets a signed-out user stay on login, join and password reset', () {
-      expect(authRedirect(_signedOut, Routes.login), isNull);
-      expect(authRedirect(_signedOut, Routes.join), isNull);
-      expect(authRedirect(_signedOut, Routes.resetPassword), isNull);
+      expect(_redirect(_signedOut, Routes.login), isNull);
+      expect(_redirect(_signedOut, Routes.join), isNull);
+      expect(_redirect(_signedOut, Routes.resetPassword), isNull);
     });
 
     test('sign-up is closed: an old /register link leads to login', () {
-      expect(authRedirect(_signedOut, '/register'), Routes.login);
+      expect(_redirect(_signedOut, '/register'), Routes.login);
     });
 
     for (final role in UserRole.values) {
@@ -92,39 +124,47 @@ void main() {
 
         test('leaves splash, login, join and password reset for the role home',
             () {
-          expect(authRedirect(auth, Routes.splash), home);
-          expect(authRedirect(auth, Routes.login), home);
-          expect(authRedirect(auth, Routes.join), home);
+          expect(_redirect(auth, Routes.splash), home);
+          expect(_redirect(auth, Routes.login), home);
+          expect(_redirect(auth, Routes.join), home);
           // A reset that signs in lands on the home screen.
-          expect(authRedirect(auth, Routes.resetPassword), home);
+          expect(_redirect(auth, Routes.resetPassword), home);
+        });
+
+        test('leaves the onboarding for the role home, flag or not', () {
+          expect(_redirect(auth, Routes.onboarding), home);
+          expect(_firstLaunch(auth, Routes.onboarding), home);
+          // Signed in before the onboarding existed: no detour through it.
+          expect(_firstLaunch(auth, Routes.splash), home);
+          expect(_firstLaunch(auth, home), isNull);
         });
 
         test('stays inside its own section', () {
-          expect(authRedirect(auth, home), isNull);
-          expect(authRedirect(auth, _sections[role]!), isNull);
+          expect(_redirect(auth, home), isNull);
+          expect(_redirect(auth, _sections[role]!), isNull);
         });
 
         test('is sent home from other roles sections', () {
           for (final other in UserRole.values.where((r) => r != role)) {
-            expect(authRedirect(auth, Routes.homeFor(other)), home);
-            expect(authRedirect(auth, _sections[other]!), home);
+            expect(_redirect(auth, Routes.homeFor(other)), home);
+            expect(_redirect(auth, _sections[other]!), home);
           }
         });
 
         test('can open project and report details', () {
-          expect(authRedirect(auth, Routes.project('project-1')), isNull);
-          expect(authRedirect(auth, Routes.report('report-1')), isNull);
+          expect(_redirect(auth, Routes.project('project-1')), isNull);
+          expect(_redirect(auth, Routes.report('report-1')), isNull);
         });
 
         test('can open people search', () {
-          expect(authRedirect(auth, Routes.peopleSearch), isNull);
+          expect(_redirect(auth, Routes.peopleSearch), isNull);
         });
 
         test('has its chats tab and opens a chat over the navigation', () {
-          expect(authRedirect(auth, Routes.chatsFor(role)), isNull);
-          expect(authRedirect(auth, Routes.chat('chat-project-1')), isNull);
+          expect(_redirect(auth, Routes.chatsFor(role)), isNull);
+          expect(_redirect(auth, Routes.chat('chat-project-1')), isNull);
           for (final other in UserRole.values.where((r) => r != role)) {
-            expect(authRedirect(auth, Routes.chatsFor(other)), home);
+            expect(_redirect(auth, Routes.chatsFor(other)), home);
           }
         });
       });
@@ -168,7 +208,10 @@ void main() {
       addTearDown(tester.view.reset);
 
       container = ProviderContainer(
-        overrides: [secureStorageProvider.overrideWithValue(_MemoryStorage())],
+        overrides: [
+          secureStorageProvider.overrideWithValue(_MemoryStorage()),
+          onboardingDoneProvider.overrideWith(SeenOnboarding.new),
+        ],
       );
       router = container.read(routerProvider);
 

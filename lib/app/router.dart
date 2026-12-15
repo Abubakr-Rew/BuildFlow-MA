@@ -12,6 +12,8 @@ import 'package:buildflow/features/auth/presentation/screens/splash_screen.dart'
 import 'package:buildflow/features/chat/presentation/providers/chat_provider.dart';
 import 'package:buildflow/features/chat/presentation/screens/chat_list_screen.dart';
 import 'package:buildflow/features/chat/presentation/screens/chat_screen.dart';
+import 'package:buildflow/features/onboarding/presentation/providers/onboarding_provider.dart';
+import 'package:buildflow/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:buildflow/features/profile/presentation/screens/profile_screen.dart';
 import 'package:buildflow/features/projects/presentation/screens/project_detail_screen.dart';
 import 'package:buildflow/features/projects/presentation/screens/project_list_screen.dart';
@@ -30,9 +32,13 @@ const _rolePrefixes = ['/owner', '/foreman', '/worker'];
 
 /// Where to send the user who is opening [path], or `null` to let them stay.
 ///
-/// Pure function of the auth state so it can be unit-tested; the router's
-/// `redirect` calls it with the current [AuthState].
-String? authRedirect(AuthState auth, String path) {
+/// Pure function of the auth state and the onboarding flag so it can be
+/// unit-tested; the router's `redirect` calls it with the current values.
+String? authRedirect(
+  AuthState auth,
+  String path, {
+  required bool onboardingDone,
+}) {
   final isSplash = path == Routes.splash;
 
   // Session restore still running: hold everything on the splash screen.
@@ -41,12 +47,17 @@ String? authRedirect(AuthState auth, String path) {
   }
 
   final user = auth.user;
+  final isOnboarding = path == Routes.onboarding;
   final isAuthPage =
       path == Routes.login ||
       path == Routes.join ||
       path == Routes.resetPassword;
-  if (user == null) return isAuthPage ? null : Routes.login;
-  if (isSplash || isAuthPage) return Routes.homeFor(user.role);
+  if (user == null) {
+    // The first launch shows the onboarding before anything else.
+    if (!onboardingDone) return isOnboarding ? null : Routes.onboarding;
+    return isAuthPage ? null : Routes.login;
+  }
+  if (isSplash || isOnboarding || isAuthPage) return Routes.homeFor(user.role);
 
   // Keep each role inside its own section.
   final ownPrefix = Routes.prefixFor(user.role);
@@ -57,32 +68,49 @@ String? authRedirect(AuthState auth, String path) {
   return null;
 }
 
-/// The app router. Built once; auth changes re-run [authRedirect] through
-/// `refreshListenable` instead of recreating the router.
+/// The app router. Built once; auth and onboarding changes re-run
+/// [authRedirect] through `refreshListenable` instead of recreating the
+/// router.
 final routerProvider = Provider<GoRouter>((ref) {
-  // Fires only when the session status or the user changes, not on
-  // isLoading / failure updates.
+  // Fires only when the session status, the user or the onboarding flag
+  // changes, not on isLoading / failure updates.
   final initial = ref.read(authProvider);
-  final authChanges =
-      ValueNotifier<(AuthStatus, User?)>((initial.status, initial.user));
-  ref.listen<(AuthStatus, User?)>(
-    authProvider.select((s) => (s.status, s.user)),
-    (_, next) => authChanges.value = next,
+  final authChanges = ValueNotifier<(AuthStatus, User?, bool)>(
+    (initial.status, initial.user, ref.read(onboardingDoneProvider)),
   );
+  ref
+    ..listen<(AuthStatus, User?)>(
+      authProvider.select((s) => (s.status, s.user)),
+      (_, next) {
+        final (status, user) = next;
+        authChanges.value = (status, user, authChanges.value.$3);
+      },
+    )
+    ..listen<bool>(onboardingDoneProvider, (_, done) {
+      final (status, user, _) = authChanges.value;
+      authChanges.value = (status, user, done);
+    });
 
   final router = GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: Routes.splash,
     refreshListenable: authChanges,
     routes: [
-      // The splash and the login screen take over the whole app (start,
-      // logout, a session that ended), so they appear in one frame: a fade
-      // would show the screen being left, already without its user,
-      // through the incoming one.
+      // The splash, the onboarding and the login screen take over the whole
+      // app (start, logout, a session that ended), so they appear in one
+      // frame: a fade would show the screen being left, already without its
+      // user, through the incoming one.
       GoRoute(
         path: Routes.splash,
         pageBuilder: (_, state) =>
             NoTransitionPage(key: state.pageKey, child: const SplashScreen()),
+      ),
+      GoRoute(
+        path: Routes.onboarding,
+        pageBuilder: (_, state) => NoTransitionPage(
+          key: state.pageKey,
+          child: const OnboardingScreen(),
+        ),
       ),
       GoRoute(
         path: Routes.login,
@@ -145,8 +173,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         (Routes.workerProfile, const ProfileScreen()),
       ]),
     ],
-    redirect: (context, state) =>
-        authRedirect(ref.read(authProvider), state.uri.path),
+    redirect: (context, state) => authRedirect(
+      ref.read(authProvider),
+      state.uri.path,
+      onboardingDone: ref.read(onboardingDoneProvider),
+    ),
   );
 
   ref.onDispose(() {
