@@ -32,6 +32,7 @@ class _ItemFields {
 }
 
 /// A foreman orders materials: the project, what and how much, by when.
+/// Pops `true` once the request is sent.
 class NewSupplyRequestScreen extends ConsumerStatefulWidget {
   const NewSupplyRequestScreen({this.initialProjectId, super.key});
 
@@ -117,7 +118,7 @@ class _NewSupplyRequestScreenState
     switch (result) {
       case Success(:final data):
         _say(l10n.supplyCreated(data.number));
-        Navigator.of(context).pop();
+        Navigator.of(context).pop(true);
       case Err(:final failure):
         // The form keeps everything, so the foreman can send it again.
         _say(l10n.failureMessage(failure));

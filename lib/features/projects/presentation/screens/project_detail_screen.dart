@@ -154,7 +154,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen>
                       icon: Icons.local_shipping_rounded,
                       label: l10n.supplyOrder,
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
+                        MaterialPageRoute<bool>(
                           builder: (_) => NewSupplyRequestScreen(
                             initialProjectId: loaded.id,
                           ),

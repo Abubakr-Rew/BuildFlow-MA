@@ -179,11 +179,13 @@ class _SupplyListScreenState extends ConsumerState<SupplyListScreen> {
     );
   }
 
-  Future<void> _create() => Navigator.of(context, rootNavigator: true).push(
-        MaterialPageRoute<void>(
-          builder: (_) => const NewSupplyRequestScreen(),
-        ),
-      );
+  Future<void> _create() async {
+    final created = await Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<bool>(builder: (_) => const NewSupplyRequestScreen()),
+    );
+    // The new request waits for the supplier, so «Ждут вас» would hide it.
+    if ((created ?? false) && mounted) setState(() => _picked = _Filter.open);
+  }
 }
 
 /// Two sums for the director: what waits for the approval and what is
