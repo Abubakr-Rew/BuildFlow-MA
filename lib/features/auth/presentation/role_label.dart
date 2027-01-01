@@ -9,12 +9,16 @@ extension UserRoleUi on UserRole {
         UserRole.owner => l10n.roleOwner,
         UserRole.foreman => l10n.roleForeman,
         UserRole.worker => l10n.roleWorker,
+        UserRole.supplier => l10n.roleSupplier,
+        UserRole.accountant => l10n.roleAccountant,
       };
 
   IconData get icon => switch (this) {
         UserRole.owner => Icons.business_center_rounded,
         UserRole.foreman => Icons.engineering_rounded,
         UserRole.worker => Icons.handyman_rounded,
+        UserRole.supplier => Icons.local_shipping_rounded,
+        UserRole.accountant => Icons.account_balance_wallet_rounded,
       };
 }
 

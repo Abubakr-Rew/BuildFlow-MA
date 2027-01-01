@@ -222,6 +222,9 @@ class SupabaseChatRepository implements ChatRepository {
       case MessageListened():
         // «Listened» on one's own voice notes isn't shown yet.
         break;
+      case SupplyUpdated():
+        // Not about chats: the provider passes it on to supply requests.
+        break;
       case ChatUpdated(:final chat):
         _upsertChat(chat);
       case ChatRemoved(:final chatId):

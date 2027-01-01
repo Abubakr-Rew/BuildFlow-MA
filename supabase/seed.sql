@@ -1,5 +1,6 @@
--- Demo data, as in the Fake repositories: the company «СтройБишкек», six
--- users (password 123456 for all), four projects, reports and chat history.
+-- Demo data, as in the Fake repositories: the company «СтройБишкек», eight
+-- users (password 123456 for all), four projects, reports, chat history and
+-- supply requests.
 -- Applied by `supabase db reset`. Photos and voice notes need real files in
 -- Storage, so the seed has text only.
 
@@ -43,7 +44,8 @@ insert into public.invites (code, company_id, role, created_by)
 select codes.code, p.company_id, codes.role::public.user_role, p.id
 from public.profiles p,
   (values ('DEMFA2', 'foreman'), ('DEMFB3', 'foreman'),
-          ('DEMWA4', 'worker'), ('DEMWB5', 'worker'), ('DEMWC6', 'worker')) as codes (code, role)
+          ('DEMWA4', 'worker'), ('DEMWB5', 'worker'), ('DEMWC6', 'worker'),
+          ('DEMSA7', 'supplier'), ('DEMAB8', 'accountant')) as codes (code, role)
 where p.email = 'owner@buildflow.kg';
 
 select pg_temp.add_user('a0000000-0000-4000-8000-000000000002', 'foreman1@buildflow.kg',
@@ -56,6 +58,10 @@ select pg_temp.add_user('a0000000-0000-4000-8000-000000000005', 'worker2@buildfl
   '{"name": "Нурлан Абдыраев"}', '{"invite_code": "DEMWB5"}');
 select pg_temp.add_user('a0000000-0000-4000-8000-000000000006', 'worker3@buildflow.kg',
   '{"name": "Азамат Асанов"}', '{"invite_code": "DEMWC6"}');
+select pg_temp.add_user('a0000000-0000-4000-8000-000000000007', 'supplier@buildflow.kg',
+  '{"name": "Нурбек Сатыбалдиев"}', '{"invite_code": "DEMSA7"}');
+select pg_temp.add_user('a0000000-0000-4000-8000-000000000008', 'accountant@buildflow.kg',
+  '{"name": "Айгуль Осмонова"}', '{"invite_code": "DEMAB8"}');
 
 -- ── Projects ─────────────────────────────────────────────────
 
@@ -249,3 +255,30 @@ from (
   join public.chats c on c.id = cm2.chat_id
 ) unread
 where unread.chat_id = cm.chat_id and unread.user_id = cm.user_id;
+
+-- ── Supply ───────────────────────────────────────────────────
+
+-- №1 waits for the owner, №2 for the supplier.
+insert into public.supply_requests (
+  id, company_id, project_id, author_id, client_id, number, note, needed_by, status, total_amount
+)
+select demo.id::uuid, p.company_id, 'b0000000-0000-4000-8000-000000000001',
+  'a0000000-0000-4000-8000-000000000002', gen_random_uuid(), demo.number, demo.note,
+  current_date + demo.days, demo.status::public.supply_status, demo.total
+from public.profiles p,
+  (values
+    ('d0000000-0000-4000-8000-000000000001', 1, 'Цемент нужен в мешках, не россыпью', 4, 'priced', 65850.00),
+    ('d0000000-0000-4000-8000-000000000002', 2, '', 5, 'requested', null)
+  ) as demo (id, number, note, days, status, total)
+where p.email = 'owner@buildflow.kg';
+
+insert into public.supply_items (request_id, position, name, quantity, unit, price) values
+  ('d0000000-0000-4000-8000-000000000001', 1, 'Цемент М400', 120, 'меш.', 430),
+  ('d0000000-0000-4000-8000-000000000001', 2, 'Песок мытый', 15, 'м³', 950),
+  ('d0000000-0000-4000-8000-000000000002', 1, 'Опалубка фанера 18 мм', 60, 'лист', null),
+  ('d0000000-0000-4000-8000-000000000002', 2, 'Саморезы 3,5×45', 10, 'кг', null);
+
+insert into public.supply_events (request_id, actor_id, type, amount, created_at) values
+  ('d0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000002', 'created', null, now() - interval '1 day'),
+  ('d0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000007', 'priced', 65850, now() - interval '3 hours'),
+  ('d0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002', 'created', null, now() - interval '2 hours');

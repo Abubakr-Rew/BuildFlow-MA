@@ -23,6 +23,8 @@ const _demoAccounts = [
   (UserRole.owner, 'owner@buildflow.kg'),
   (UserRole.foreman, 'foreman1@buildflow.kg'),
   (UserRole.worker, 'worker1@buildflow.kg'),
+  (UserRole.supplier, 'supplier@buildflow.kg'),
+  (UserRole.accountant, 'accountant@buildflow.kg'),
 ];
 
 /// Login screen — email + password and a link to join by an invite code.

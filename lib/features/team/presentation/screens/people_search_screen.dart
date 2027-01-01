@@ -306,10 +306,10 @@ class _PersonCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final member = match.member;
-    // Directors aren't assigned to projects: they run all of them.
-    final projects = member.role.isOwner
-        ? const <Project>[]
-        : ref.watch(memberProjectsProvider(member.userId));
+    // Only foremen and workers are assigned to projects.
+    final projects = member.role.isOnSite
+        ? ref.watch(memberProjectsProvider(member.userId))
+        : const <Project>[];
     final subtitle = [
       member.role.label(l10n),
       if (projects.isNotEmpty) projects.map((p) => p.name).join(', '),
@@ -519,8 +519,10 @@ class _PersonSheetState extends ConsumerState<_PersonSheet> {
                   ),
                 ],
               ],
-              // Directors run every project rather than being assigned.
-              if (!member.role.isOwner) ...[
+              // Directors and the office aren't assigned to projects, and the
+              // office doesn't see those of the others.
+              if (member.role.isOnSite &&
+                  (viewerIsOwner || (me?.role.isOnSite ?? false))) ...[
                 const SizedBox(height: AppTheme.spacing24),
                 Text(l10n.memberProjects, style: theme.textTheme.titleMedium),
                 const SizedBox(height: AppTheme.spacing8),

@@ -12,6 +12,9 @@ abstract final class Routes {
 
   // Owner (director) routes
   static const ownerProjects = '/owner/projects';
+  static const ownerSupply = '/owner/supply';
+
+  /// Full screen, opened from the profile.
   static const ownerTeam = '/owner/team';
   static const ownerChats = '/owner/chats';
   static const ownerReports = '/owner/reports';
@@ -22,7 +25,10 @@ abstract final class Routes {
   static const foremanChats = '/foreman/chats';
   static const foremanNewReport = '/foreman/new-report';
 
-  /// The foreman's report list, the «История» tab.
+  static const foremanSupply = '/foreman/supply';
+
+  /// The foreman's report list, «История»: full screen, opened from the
+  /// new report tab.
   static const foremanReports = '/foreman/reports';
   static const foremanProfile = '/foreman/profile';
 
@@ -32,21 +38,35 @@ abstract final class Routes {
   static const workerReports = '/worker/reports';
   static const workerProfile = '/worker/profile';
 
+  // Supplier routes
+  static const supplierSupply = '/supplier/supply';
+  static const supplierChats = '/supplier/chats';
+  static const supplierProfile = '/supplier/profile';
+
+  // Accountant routes
+  static const accountantSupply = '/accountant/supply';
+  static const accountantChats = '/accountant/chats';
+  static const accountantProfile = '/accountant/profile';
+
   // Shared detail routes (full screen, above the bottom navigation)
   static const projectDetail = '/projects/:id';
   static const reportDetail = '/reports/:id';
   static const chatDetail = '/chats/:id';
+  static const supplyDetail = '/supply/:id';
   static const peopleSearch = '/people';
 
   static String project(String id) => '/projects/$id';
   static String report(String id) => '/reports/$id';
   static String chat(String id) => '/chats/$id';
+  static String supply(String id) => '/supply/$id';
 
   /// Start page for a role after login.
   static String homeFor(UserRole role) => switch (role) {
         UserRole.owner => ownerProjects,
         UserRole.foreman => foremanProjects,
         UserRole.worker => workerProjects,
+        UserRole.supplier => supplierSupply,
+        UserRole.accountant => accountantSupply,
       };
 
   /// The role's chats tab.
@@ -54,6 +74,8 @@ abstract final class Routes {
         UserRole.owner => ownerChats,
         UserRole.foreman => foremanChats,
         UserRole.worker => workerChats,
+        UserRole.supplier => supplierChats,
+        UserRole.accountant => accountantChats,
       };
 
   /// Path prefix of the role's own section.
@@ -61,5 +83,7 @@ abstract final class Routes {
         UserRole.owner => '/owner',
         UserRole.foreman => '/foreman',
         UserRole.worker => '/worker',
+        UserRole.supplier => '/supplier',
+        UserRole.accountant => '/accountant',
       };
 }

@@ -60,8 +60,8 @@ lib/features/<фича>/data/          Fake*Repository, Supabase*Repository
                     domain/        entities/ (freezed), repositories/ (абстрактные интерфейсы)
                     presentation/  providers/, screens/, widgets/
 ```
-Фичи: `auth`, `projects`, `reports`, `team`, `chat`, `profile`, `onboarding` (у profile и onboarding есть только
-`presentation/`).
+Фичи: `auth`, `projects`, `reports`, `team`, `chat`, `supply`, `profile`, `onboarding` (у profile и onboarding есть
+только `presentation/`).
 
 **Ошибки — `Result<T>`** ([lib/core/error/result.dart](lib/core/error/result.dart)): sealed `Success(data)` / `Err(failure)`.
 `Failure` ([failures.dart](lib/core/error/failures.dart)) — один класс. Что увидит пользователь, решает `code`
@@ -69,7 +69,7 @@ lib/features/<фича>/data/          Fake*Repository, Supabase*Repository
 и `stackTrace`. Коды: `network`, `timeout`, `server`, `invalidCredentials`, `emailTaken`, `invalidInviteCode`,
 `invalidResetCode` (код сброса пароля неверный, использован или истёк),
 `sessionExpired`, `accountDisabled` (вход удалённого участника), `forbidden`, `notFound`, `validation`,
-`tooManyRequests`, `photoProcessing` (только клиент: фото
+`conflict` (заявка на материалы уже на другом шаге), `tooManyRequests`, `photoProcessing` (только клиент: фото
 не сжалось на устройстве), `unknown`. Соответствие HTTP-ответам — в docs/api-contract.md.
 ```dart
 Future<Result<Project>> createProject(...);                                  // интерфейс репозитория
@@ -267,13 +267,29 @@ Text(l10n.failureMessage(error))                                             // 
 - Входы: вкладка «Чаты», плитка «Чат объекта» с бейджем на карточке объекта (видна, если пользователь в команде),
   «Написать» в шите человека в поиске людей. Себе написать нельзя.
 
-**Роли:** `UserRole { owner, foreman, worker }` ([user_role.dart](lib/features/auth/domain/entities/user_role.dart)).
+**Снабжение** (`lib/features/supply/`): заявка на материалы от прораба до приёмки. Шаги, роли и функции сервера —
+таблица в [docs/api-contract.md](docs/api-contract.md), «Supply».
+- Правила клиента — чистые `supplyAwaits(status)` (чьего шага ждёт заявка) и `supplyActions(user, request)`
+  ([supply_rules.dart](lib/features/supply/domain/supply_rules.dart)). Сервер проверяет то же сам; новый шаг менять в обоих местах
+  и в `FakeSupplyRepository`.
+- `supplyProvider` — список; шаги — методы `SupplyNotifier`, возвращают заявку после шага. `conflict` и `notFound`
+  перечитывают список. `supplyAwaitingProvider` — «Ждут вас» и бейдж вкладки.
+- Живое обновление: событие `supply.updated` приходит по каналу чата, `supabaseChatRepository` вызывает
+  `supplyPingProvider.ping()`, `supplyProvider` перечитывает список. То же при возврате из фона.
+- `FakeSupplyStore` переживает выход, поэтому весь путь можно пройти на одном телефоне, входя разными ролями.
+- Суммы и количества — `NumberText` (core/utils): `amount`, `quantity`, `parse` («112 500,50»).
+- Фото чека и доставки — `SupplyPhotosField`, черновики `supply:<id>:purchase` / `supply:<id>:delivery`, потерянный
+  кадр — `CaptureTarget.supply`.
+- `BfChip` в `Wrap` занимает всю строку: оборачивать в `IntrinsicWidth`.
+
+**Роли:** `UserRole { owner, foreman, worker, supplier, accountant }` ([user_role.dart](lib/features/auth/domain/entities/user_role.dart)).
 UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_label.dart](lib/features/auth/presentation/role_label.dart).
 - [router.dart](lib/app/router.dart): по одному `StatefulShellRoute` (`_shell`) на роль, у каждой своя нижняя навигация
-  (`_RoleShell`). Owner: объекты, команда, чаты, отчёты, профиль. Foreman: объекты, чаты, «Отчёт» (акцентная
-  кнопка с камерой в центре, `BfNavItem.prominent`, новый отчёт), «История» (список отчётов), профиль.
-  Worker: объекты, чаты, отчёты, профиль. На вкладке «Чаты» бейдж — `totalUnreadProvider`.
-- Пути — в [routes.dart](lib/app/routes.dart): `/owner/*`, `/foreman/*`, `/worker/*`, плюс `Routes.homeFor(role)`,
+  (`_RoleShell`). Owner: объекты, снабжение, чаты, отчёты, профиль. Foreman: объекты, чаты, «Отчёт» (акцентная
+  кнопка с камерой в центре, `BfNavItem.prominent`, новый отчёт), снабжение, профиль.
+  Worker: объекты, чаты, отчёты, профиль. Supplier и accountant: снабжение, чаты, профиль.
+  Поверх навигации: «Команда» директора (из профиля) и «История» прораба (кнопка на экране нового отчёта). На вкладке «Чаты» бейдж — `totalUnreadProvider`.
+- Пути — в [routes.dart](lib/app/routes.dart): `/owner/*`, `/foreman/*`, `/worker/*`, `/supplier/*`, `/accountant/*`, плюс `Routes.homeFor(role)`,
   `chatsFor(role)` и `prefixFor(role)`.
 - Навигацию по авторизации делает только роутер. Чистая функция
   `authRedirect(AuthState, path, {required bool onboardingDone, required bool holdSplash})` в router.dart:
@@ -309,7 +325,7 @@ UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_l
   открываются поверх навигации. Открывать через `context.push(Routes.project(id))` / `Routes.report(id)` /
   `Routes.chat(id)` / `Routes.peopleSearch`.
 - Поиск людей ([people_search_screen.dart](lib/features/team/presentation/screens/people_search_screen.dart)).
-  Вход — `BfIconButton(Icons.person_search_rounded)` в шапке: у директора на вкладке «Команда», у прораба
+  Вход — `BfIconButton(Icons.person_search_rounded)` в шапке: у директора в «Команде», у снабженца и бухгалтера на вкладке «Снабжение», у прораба
   и строителя на списке объектов (своей вкладки команды у них нет). Если на список объектов добавят поиск
   объектов, у него будет лупа, а не `person_search`.
   - Сопоставление — чистые `matchName()` / `searchMembers()` в
@@ -520,7 +536,7 @@ UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_l
 - `explicit_to_json: true` включён глобально в [build.yaml](build.yaml): вложенные модели (`Report.photos`) сериализуются
   через `.toJson()`. Отдельная аннотация `@JsonSerializable(explicitToJson: true)` на моделях не нужна.
 - После любой правки freezed- или json-модели обязательно запускать build_runner. `*.g.dart` и `*.freezed.dart` лежат в git.
-- Демо-входы (пароль у всех `123456`): `owner@buildflow.kg`, `foreman1@`, `foreman2@`, `worker1@`, `worker2@`, `worker3@buildflow.kg`
+- Демо-входы (пароль у всех `123456`): `owner@buildflow.kg`, `foreman1@`, `foreman2@`, `worker1@`, `worker2@`, `worker3@`, `supplier@`, `accountant@buildflow.kg`
   (Азамат Асанов есть для демо поиска: «асан» находит и его, и директора Асана Бековича; работает на «Байтике»).
   Кнопки на экране входа зависят только от бэкенда (`demoLoginEnabled`, `demoLoginEnabledProvider` в auth_provider.dart):
   при `Backend.fake` есть в любой сборке, включая демо-APK, при Supabase их нет ни в какой.
@@ -554,7 +570,7 @@ UI-хелперы — `label(l10n)`, `icon`, `color`, `RoleBadge` — в [role_l
   обрабатывает оба случая.
 - Вход по коду приглашения: ссылка «Есть код приглашения?» на экране входа ведёт на `/join` (`JoinScreen`):
   код, имя, email, пароль. Роль и компанию задаёт код (`InviteCode.role`, `companyId`), пользователь их не выбирает.
-  - `generateInviteCode(role:)` принимает только `foreman` и `worker`.
+  - `generateInviteCode(role:)` принимает любую роль, кроме `owner`.
   - Код: 6 символов из `inviteCodeAlphabet` (без 0/O, 1/I/L). Одноразовый, действует 7 дней.
   - Ввод нормализует `normalizeInviteCode()` (trim, верхний регистр, без пробелов и дефисов). Её вызывают
     `AuthNotifier.joinWithInviteCode` и `FakeTeamStore.redeemInvite`.

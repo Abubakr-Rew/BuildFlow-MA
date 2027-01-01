@@ -44,6 +44,10 @@ enum FailureCode {
   /// The server rejected the submitted data (400).
   validation,
 
+  /// Someone else has already moved the supply request on, or its total
+  /// changed: the user should look at it again (409 `supply_changed`).
+  conflict,
+
   /// Too many attempts in a short time; the user should wait a minute
   /// before trying again (429, e.g. repeated invite codes on join).
   tooManyRequests,

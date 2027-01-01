@@ -16,6 +16,9 @@ import 'package:buildflow/features/projects/presentation/screens/project_list_sc
 import 'package:buildflow/features/reports/presentation/screens/new_report_screen.dart';
 import 'package:buildflow/features/reports/presentation/screens/report_detail_screen.dart';
 import 'package:buildflow/features/reports/presentation/screens/report_list_screen.dart';
+import 'package:buildflow/features/supply/presentation/screens/new_supply_request_screen.dart';
+import 'package:buildflow/features/supply/presentation/screens/supply_detail_screen.dart';
+import 'package:buildflow/features/supply/presentation/screens/supply_list_screen.dart';
 import 'package:buildflow/features/team/presentation/screens/people_search_screen.dart';
 import 'package:buildflow/features/team/presentation/screens/team_list_screen.dart';
 import 'package:flutter/material.dart';
@@ -36,6 +39,22 @@ const _foreman = User(
   email: 'foreman1@buildflow.kg',
   name: 'Бакыт Касымов',
   role: UserRole.foreman,
+  companyId: 'company-1',
+);
+
+const _supplier = User(
+  id: 'user-supplier-1',
+  email: 'supplier@buildflow.kg',
+  name: 'Нурбек Сатыбалдиев',
+  role: UserRole.supplier,
+  companyId: 'company-1',
+);
+
+const _accountant = User(
+  id: 'user-accountant-1',
+  email: 'accountant@buildflow.kg',
+  name: 'Айгуль Осмонова',
+  role: UserRole.accountant,
   companyId: 'company-1',
 );
 
@@ -72,6 +91,23 @@ void main() {
     ),
     'people search (foreman)': (const PeopleSearchScreen(), _foreman),
     'profile': (const ProfileScreen(), _owner),
+    'supply (owner)': (const SupplyListScreen(), _owner),
+    'supply (foreman)': (const SupplyListScreen(), _foreman),
+    'supply (supplier)': (const SupplyListScreen(), _supplier),
+    'supply (accountant)': (const SupplyListScreen(), _accountant),
+    'supply request to approve': (
+      const SupplyDetailScreen(requestId: 'supply-5'),
+      _owner,
+    ),
+    'finished supply request': (
+      const SupplyDetailScreen(requestId: 'supply-1'),
+      _accountant,
+    ),
+    'missing supply request': (
+      const SupplyDetailScreen(requestId: 'nope'),
+      _supplier,
+    ),
+    'new supply request': (const NewSupplyRequestScreen(), _foreman),
     'photo viewer': (
       const PhotoViewer(
         initialIndex: 1,

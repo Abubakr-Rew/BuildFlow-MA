@@ -76,6 +76,22 @@ class FakeTeamStore {
       companyId: 'company-1',
       assignedProjectIds: ['project-3'],
     ),
+    const Member(
+      id: 'member-7',
+      userId: 'user-supplier-1',
+      name: 'Нурбек Сатыбалдиев',
+      email: 'supplier@buildflow.kg',
+      role: UserRole.supplier,
+      companyId: 'company-1',
+    ),
+    const Member(
+      id: 'member-8',
+      userId: 'user-accountant-1',
+      name: 'Айгуль Осмонова',
+      email: 'accountant@buildflow.kg',
+      role: UserRole.accountant,
+      companyId: 'company-1',
+    ),
   ];
 
   // ── Members ────────────────────────────────────────────────

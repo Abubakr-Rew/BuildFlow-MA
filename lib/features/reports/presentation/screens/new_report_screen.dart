@@ -1,5 +1,6 @@
 import 'package:buildflow/app/l10n/failure_messages.dart';
 import 'package:buildflow/app/l10n/generated/app_localizations.dart';
+import 'package:buildflow/app/routes.dart';
 import 'package:buildflow/app/theme/app_text_theme.dart';
 import 'package:buildflow/app/theme/app_theme.dart';
 import 'package:buildflow/app/theme/theme_extensions.dart';
@@ -23,6 +24,7 @@ import 'package:buildflow/features/reports/domain/entities/report.dart';
 import 'package:buildflow/features/reports/presentation/providers/report_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
@@ -215,6 +217,9 @@ class _NewReportScreenState extends ConsumerState<NewReportScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _Header(
+              onHistory: Navigator.of(context).canPop()
+                  ? null
+                  : () => context.push(Routes.foremanReports),
               onClose: Navigator.of(context).canPop()
                   ? () => Navigator.of(context).maybePop()
                   : null,
@@ -360,10 +365,13 @@ class _NewReportScreenState extends ConsumerState<NewReportScreen> {
 // ── Header ────────────────────────────────────────────────────
 
 class _Header extends StatelessWidget {
-  const _Header({required this.onClose});
+  const _Header({required this.onClose, required this.onHistory});
 
   /// `null` when the screen is a navigation tab and has nothing to close.
   final VoidCallback? onClose;
+
+  /// The foreman's sent reports; `null` over another screen.
+  final VoidCallback? onHistory;
 
   @override
   Widget build(BuildContext context) {
@@ -406,6 +414,14 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
+          if (onHistory != null) ...[
+            const SizedBox(width: AppTheme.spacing12),
+            BfIconButton(
+              icon: Icons.history_rounded,
+              tooltip: l10n.reportHistoryTitle,
+              onPressed: onHistory,
+            ),
+          ],
         ],
       ),
     );

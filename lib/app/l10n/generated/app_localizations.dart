@@ -1456,12 +1456,6 @@ abstract class AppLocalizations {
   /// **'Чаты'**
   String get navChats;
 
-  /// Bottom navigation for the foreman: the list of reports
-  ///
-  /// In ru, this message translates to:
-  /// **'История'**
-  String get navHistory;
-
   /// Title of the foreman's report list tab
   ///
   /// In ru, this message translates to:
@@ -1821,6 +1815,636 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Голосовое скачивается'**
   String get voiceDownloading;
+
+  /// Supplier role label
+  ///
+  /// In ru, this message translates to:
+  /// **'Снабженец'**
+  String get roleSupplier;
+
+  /// Accountant role label
+  ///
+  /// In ru, this message translates to:
+  /// **'Бухгалтер'**
+  String get roleAccountant;
+
+  /// FailureCode.conflict: someone else has moved the supply request on
+  ///
+  /// In ru, this message translates to:
+  /// **'Заявка уже изменилась. Проверьте её ещё раз'**
+  String get errorConflict;
+
+  /// Profile: subtitle of the director's team entry
+  ///
+  /// In ru, this message translates to:
+  /// **'Сотрудники и приглашения'**
+  String get teamEntryHint;
+
+  /// Supply nav label
+  ///
+  /// In ru, this message translates to:
+  /// **'Снабжение'**
+  String get navSupply;
+
+  /// Supply requests screen title
+  ///
+  /// In ru, this message translates to:
+  /// **'Снабжение'**
+  String get supplyTitle;
+
+  /// Creates a supply request; also the form title
+  ///
+  /// In ru, this message translates to:
+  /// **'Новая заявка'**
+  String get supplyNew;
+
+  /// Project page tile: a new supply request for the project
+  ///
+  /// In ru, this message translates to:
+  /// **'Заказать материалы'**
+  String get supplyOrder;
+
+  /// Supply filter: requests waiting for the user's step
+  ///
+  /// In ru, this message translates to:
+  /// **'Ждут вас'**
+  String get supplyFilterMine;
+
+  /// The same filter with the number of requests
+  ///
+  /// In ru, this message translates to:
+  /// **'Ждут вас · {count}'**
+  String supplyFilterMineCount(int count);
+
+  /// Supply filter: open requests
+  ///
+  /// In ru, this message translates to:
+  /// **'Все в работе'**
+  String get supplyFilterOpen;
+
+  /// Supply filter: received, rejected and cancelled
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершённые'**
+  String get supplyFilterClosed;
+
+  /// No supply requests wait for the user
+  ///
+  /// In ru, this message translates to:
+  /// **'От вас ничего не ждут'**
+  String get supplyEmptyMine;
+
+  /// No open supply requests
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет заявок в работе'**
+  String get supplyEmptyOpen;
+
+  /// No closed supply requests
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершённых заявок пока нет'**
+  String get supplyEmptyClosed;
+
+  /// Hint for a foreman without open requests
+  ///
+  /// In ru, this message translates to:
+  /// **'Нажмите «Новая заявка», чтобы заказать материалы на объект'**
+  String get supplyEmptyForemanHint;
+
+  /// The supply request doesn't exist or isn't visible
+  ///
+  /// In ru, this message translates to:
+  /// **'Заявка не найдена'**
+  String get supplyNotFound;
+
+  /// Director's summary: sum of requests to approve
+  ///
+  /// In ru, this message translates to:
+  /// **'Ждут утверждения'**
+  String get supplySumToApprove;
+
+  /// Director's summary: money given for materials that haven't arrived
+  ///
+  /// In ru, this message translates to:
+  /// **'Выдано, ещё не на объекте'**
+  String get supplySumOnTheWay;
+
+  /// Supply request by number
+  ///
+  /// In ru, this message translates to:
+  /// **'Заявка №{number}'**
+  String supplyNumber(int number);
+
+  /// Supply status: waits for the supplier
+  ///
+  /// In ru, this message translates to:
+  /// **'Ждёт цен'**
+  String get supplyStatusRequested;
+
+  /// Supply status: waits for the owner
+  ///
+  /// In ru, this message translates to:
+  /// **'Ждёт утверждения'**
+  String get supplyStatusPriced;
+
+  /// Supply status: waits for the accountant
+  ///
+  /// In ru, this message translates to:
+  /// **'Ждёт денег'**
+  String get supplyStatusApproved;
+
+  /// Supply status: the supplier is buying
+  ///
+  /// In ru, this message translates to:
+  /// **'Закупка'**
+  String get supplyStatusFunded;
+
+  /// Supply status: bought, waits for the foreman
+  ///
+  /// In ru, this message translates to:
+  /// **'В пути'**
+  String get supplyStatusPurchased;
+
+  /// Supply status: a part has arrived
+  ///
+  /// In ru, this message translates to:
+  /// **'Получена частично'**
+  String get supplyStatusPartial;
+
+  /// Supply status: done
+  ///
+  /// In ru, this message translates to:
+  /// **'Получена'**
+  String get supplyStatusReceived;
+
+  /// Supply status: rejected
+  ///
+  /// In ru, this message translates to:
+  /// **'Отклонена'**
+  String get supplyStatusRejected;
+
+  /// Supply status: cancelled by the author
+  ///
+  /// In ru, this message translates to:
+  /// **'Отменена'**
+  String get supplyStatusCancelled;
+
+  /// Supply history
+  ///
+  /// In ru, this message translates to:
+  /// **'Заявка создана'**
+  String get supplyEventCreated;
+
+  /// Supply history
+  ///
+  /// In ru, this message translates to:
+  /// **'Цены поставлены'**
+  String get supplyEventPriced;
+
+  /// Supply history
+  ///
+  /// In ru, this message translates to:
+  /// **'Сумма утверждена'**
+  String get supplyEventApproved;
+
+  /// Supply history
+  ///
+  /// In ru, this message translates to:
+  /// **'Возвращена на пересчёт'**
+  String get supplyEventReturned;
+
+  /// Supply history
+  ///
+  /// In ru, this message translates to:
+  /// **'Заявка отклонена'**
+  String get supplyEventRejected;
+
+  /// Supply history
+  ///
+  /// In ru, this message translates to:
+  /// **'Деньги выданы'**
+  String get supplyEventFunded;
+
+  /// Supply history
+  ///
+  /// In ru, this message translates to:
+  /// **'Материалы закуплены'**
+  String get supplyEventPurchased;
+
+  /// Supply history
+  ///
+  /// In ru, this message translates to:
+  /// **'Доставка принята'**
+  String get supplyEventReceived;
+
+  /// Supply history: closed with a part missing
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрыта без остатка'**
+  String get supplyEventClosed;
+
+  /// Supply history
+  ///
+  /// In ru, this message translates to:
+  /// **'Заявка отменена'**
+  String get supplyEventCancelled;
+
+  /// Whose step it is
+  ///
+  /// In ru, this message translates to:
+  /// **'Ждём: {role}'**
+  String supplyWaitingFor(String role);
+
+  /// Semantics of the progress segments
+  ///
+  /// In ru, this message translates to:
+  /// **'Шаг {step} из {count}'**
+  String supplyStepOf(int step, int count);
+
+  /// Author of the supply request
+  ///
+  /// In ru, this message translates to:
+  /// **'Заказал(а): {name}'**
+  String supplyAuthor(String name);
+
+  /// The day the materials are needed by
+  ///
+  /// In ru, this message translates to:
+  /// **'Нужно к дате: {date}'**
+  String supplyNeededBy(String date);
+
+  /// Form: the day the materials are needed by
+  ///
+  /// In ru, this message translates to:
+  /// **'К какому дню нужно'**
+  String get supplyNeededByLabel;
+
+  /// Form: no day chosen
+  ///
+  /// In ru, this message translates to:
+  /// **'Не указано'**
+  String get supplyNeededByEmpty;
+
+  /// Materials of a supply request
+  ///
+  /// In ru, this message translates to:
+  /// **'Материалы'**
+  String get supplyMaterials;
+
+  /// Units of measure, comma separated, the first is the default
+  ///
+  /// In ru, this message translates to:
+  /// **'шт,меш.,кг,т,м,м²,м³,л,лист,рул.'**
+  String get supplyUnits;
+
+  /// Form: name of a material
+  ///
+  /// In ru, this message translates to:
+  /// **'Материал'**
+  String get supplyItemName;
+
+  /// Form: example of a material
+  ///
+  /// In ru, this message translates to:
+  /// **'Цемент М400'**
+  String get supplyItemNameHint;
+
+  /// Form: quantity field
+  ///
+  /// In ru, this message translates to:
+  /// **'Количество, {unit}'**
+  String supplyItemQuantity(String unit);
+
+  /// Form: one more material
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить материал'**
+  String get supplyAddItem;
+
+  /// Validation of a price or a quantity
+  ///
+  /// In ru, this message translates to:
+  /// **'Введите число больше нуля'**
+  String get supplyInvalidNumber;
+
+  /// Form: free text of a request
+  ///
+  /// In ru, this message translates to:
+  /// **'Примечание'**
+  String get supplyNote;
+
+  /// Form: hint of the note
+  ///
+  /// In ru, this message translates to:
+  /// **'Марка, размеры, куда привезти'**
+  String get supplyNoteHint;
+
+  /// Form: sends the request
+  ///
+  /// In ru, this message translates to:
+  /// **'Отправить снабжению'**
+  String get supplySend;
+
+  /// Snackbar after creating a request
+  ///
+  /// In ru, this message translates to:
+  /// **'Заявка №{number} отправлена'**
+  String supplyCreated(int number);
+
+  /// Total of a request
+  ///
+  /// In ru, this message translates to:
+  /// **'Итого'**
+  String get supplyTotal;
+
+  /// Sum of one material
+  ///
+  /// In ru, this message translates to:
+  /// **'Сумма'**
+  String get supplyItemSum;
+
+  /// Price field
+  ///
+  /// In ru, this message translates to:
+  /// **'Цена за {unit}, сом'**
+  String supplyPricePer(String unit);
+
+  /// Sends the prices to the owner
+  ///
+  /// In ru, this message translates to:
+  /// **'Отправить на утверждение'**
+  String get supplySendToApproval;
+
+  /// Snackbar after pricing
+  ///
+  /// In ru, this message translates to:
+  /// **'Цены отправлены на утверждение'**
+  String get supplyPricesSent;
+
+  /// Optional comment of a step
+  ///
+  /// In ru, this message translates to:
+  /// **'Комментарий'**
+  String get supplyComment;
+
+  /// Hint of the supplier's comment
+  ///
+  /// In ru, this message translates to:
+  /// **'Поставщик, условия, срок доставки'**
+  String get supplyPriceCommentHint;
+
+  /// Required reason of a return, rejection or closing
+  ///
+  /// In ru, this message translates to:
+  /// **'Причина'**
+  String get supplyReason;
+
+  /// Hint of the reason field
+  ///
+  /// In ru, this message translates to:
+  /// **'Её увидят все участники заявки'**
+  String get supplyReasonHint;
+
+  /// Supplier's step
+  ///
+  /// In ru, this message translates to:
+  /// **'Поставить цены'**
+  String get supplyActionPrice;
+
+  /// Owner's step
+  ///
+  /// In ru, this message translates to:
+  /// **'Утвердить'**
+  String get supplyApprove;
+
+  /// Confirmation title
+  ///
+  /// In ru, this message translates to:
+  /// **'Утвердить {amount}?'**
+  String supplyApproveTitle(String amount);
+
+  /// Confirmation text
+  ///
+  /// In ru, this message translates to:
+  /// **'После этого бухгалтерия сможет выдать деньги снабжению.'**
+  String get supplyApproveText;
+
+  /// Owner sends the prices back
+  ///
+  /// In ru, this message translates to:
+  /// **'На пересчёт'**
+  String get supplyActionReturn;
+
+  /// Refuses the request
+  ///
+  /// In ru, this message translates to:
+  /// **'Отклонить'**
+  String get supplyActionReject;
+
+  /// The author takes the request back
+  ///
+  /// In ru, this message translates to:
+  /// **'Отменить заявку'**
+  String get supplyActionCancel;
+
+  /// Confirmation text of a cancellation
+  ///
+  /// In ru, this message translates to:
+  /// **'Снабжение больше не увидит эту заявку среди новых.'**
+  String get supplyCancelText;
+
+  /// Accountant's step
+  ///
+  /// In ru, this message translates to:
+  /// **'Выдать деньги'**
+  String get supplyActionFund;
+
+  /// Title of the payment sheet
+  ///
+  /// In ru, this message translates to:
+  /// **'Выдать {amount}'**
+  String supplyFundTitle(String amount);
+
+  /// Text of the payment sheet
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите, как вы передали деньги снабжению. Приложение только записывает выдачу, само оно ничего не переводит.'**
+  String get supplyFundHint;
+
+  /// Payment method
+  ///
+  /// In ru, this message translates to:
+  /// **'Наличными'**
+  String get supplyPaymentCash;
+
+  /// Payment method
+  ///
+  /// In ru, this message translates to:
+  /// **'Переводом на счёт'**
+  String get supplyPaymentTransfer;
+
+  /// Label of the payment method
+  ///
+  /// In ru, this message translates to:
+  /// **'Как выдано'**
+  String get supplyPaymentLabel;
+
+  /// Supplier's step after the money
+  ///
+  /// In ru, this message translates to:
+  /// **'Отметить закупку'**
+  String get supplyActionPurchase;
+
+  /// Money given for the request
+  ///
+  /// In ru, this message translates to:
+  /// **'Выдано'**
+  String get supplyGiven;
+
+  /// Field: what the purchase cost
+  ///
+  /// In ru, this message translates to:
+  /// **'Потрачено, сом'**
+  String get supplySpentLabel;
+
+  /// What the purchase cost
+  ///
+  /// In ru, this message translates to:
+  /// **'Потрачено'**
+  String get supplySpent;
+
+  /// Spent over the approved total
+  ///
+  /// In ru, this message translates to:
+  /// **'Перерасход'**
+  String get supplyOverspent;
+
+  /// Spent under the approved total
+  ///
+  /// In ru, this message translates to:
+  /// **'Осталось'**
+  String get supplySaved;
+
+  /// Photos of the receipts
+  ///
+  /// In ru, this message translates to:
+  /// **'Фото чека'**
+  String get supplyReceiptPhotos;
+
+  /// Hint of the purchase comment
+  ///
+  /// In ru, this message translates to:
+  /// **'Где куплено, когда привезут'**
+  String get supplyPurchaseCommentHint;
+
+  /// Confirms the purchase
+  ///
+  /// In ru, this message translates to:
+  /// **'Материалы закуплены'**
+  String get supplyPurchaseSubmit;
+
+  /// Snackbar after the purchase
+  ///
+  /// In ru, this message translates to:
+  /// **'Закупка отмечена, ждём доставку'**
+  String get supplyPurchaseSaved;
+
+  /// Foreman's step
+  ///
+  /// In ru, this message translates to:
+  /// **'Принять доставку'**
+  String get supplyActionReceive;
+
+  /// Text above the delivery form
+  ///
+  /// In ru, this message translates to:
+  /// **'Укажите, сколько всего уже на объекте. Если привезли не всё, исправьте количество.'**
+  String get supplyReceiveHint;
+
+  /// Ordered quantity
+  ///
+  /// In ru, this message translates to:
+  /// **'Заказано: {quantity}'**
+  String supplyOrdered(String quantity);
+
+  /// Field: received so far over all deliveries
+  ///
+  /// In ru, this message translates to:
+  /// **'Всего получено, {unit}'**
+  String supplyReceivedLabel(String unit);
+
+  /// Validation: less than was accepted before
+  ///
+  /// In ru, this message translates to:
+  /// **'Раньше уже принято {quantity}'**
+  String supplyReceivedBefore(String quantity);
+
+  /// Received quantity of a short item
+  ///
+  /// In ru, this message translates to:
+  /// **'Получено: {quantity}'**
+  String supplyArrived(String quantity);
+
+  /// Snackbar: every received quantity is zero
+  ///
+  /// In ru, this message translates to:
+  /// **'Укажите, что привезли'**
+  String get supplyNothingReceived;
+
+  /// Photos of the delivery
+  ///
+  /// In ru, this message translates to:
+  /// **'Фото доставки'**
+  String get supplyDeliveryPhotos;
+
+  /// Hint of the delivery comment
+  ///
+  /// In ru, this message translates to:
+  /// **'Качество, чего не хватает'**
+  String get supplyReceiveCommentHint;
+
+  /// Confirms a full delivery
+  ///
+  /// In ru, this message translates to:
+  /// **'Всё получено'**
+  String get supplyReceiveSubmit;
+
+  /// Confirms a short delivery
+  ///
+  /// In ru, this message translates to:
+  /// **'Получено частично'**
+  String get supplyReceiveSubmitPart;
+
+  /// Snackbar after a full delivery
+  ///
+  /// In ru, this message translates to:
+  /// **'Доставка принята'**
+  String get supplyReceivedAll;
+
+  /// Snackbar after a short delivery
+  ///
+  /// In ru, this message translates to:
+  /// **'Принято частично, заявка ждёт остаток'**
+  String get supplyReceivedPart;
+
+  /// Closes a request with a part missing
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрыть без остатка'**
+  String get supplyActionClose;
+
+  /// History of a request
+  ///
+  /// In ru, this message translates to:
+  /// **'История'**
+  String get supplyHistory;
+
+  /// An amount of money
+  ///
+  /// In ru, this message translates to:
+  /// **'{amount} сом'**
+  String moneyAmount(String amount);
 }
 
 class _AppLocalizationsDelegate

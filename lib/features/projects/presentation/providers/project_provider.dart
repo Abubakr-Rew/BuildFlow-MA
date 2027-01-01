@@ -33,11 +33,13 @@ final projectRepositoryProvider = Provider<ProjectRepository>((ref) {
 });
 
 /// Whether [user] can see [project]: directors see everything,
-/// foremen and workers only the projects they are assigned to.
+/// foremen and workers only the projects they are assigned to, the supplier
+/// and the accountant none (their requests carry the project's name).
 bool canSeeProject(User user, Project project) => switch (user.role) {
       UserRole.owner => true,
       UserRole.foreman => project.foremanIds.contains(user.id),
       UserRole.worker => project.workerIds.contains(user.id),
+      UserRole.supplier || UserRole.accountant => false,
     };
 
 /// Projects visible to the current user.

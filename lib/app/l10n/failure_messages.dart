@@ -25,6 +25,7 @@ extension FailureMessages on AppLocalizations {
         FailureCode.forbidden => errorForbidden,
         FailureCode.notFound => errorNotFound,
         FailureCode.validation => errorValidation,
+        FailureCode.conflict => errorConflict,
         FailureCode.tooManyRequests => errorTooManyRequests,
         FailureCode.photoProcessing => errorPhotoProcessing,
         FailureCode.unknown => errorUnknown,

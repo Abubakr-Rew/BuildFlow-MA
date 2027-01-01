@@ -747,9 +747,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get navChats => 'Чаты';
 
   @override
-  String get navHistory => 'История';
-
-  @override
   String get reportHistoryTitle => 'История';
 
   @override
@@ -955,4 +952,356 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get voiceDownloading => 'Голосовое скачивается';
+
+  @override
+  String get roleSupplier => 'Снабженец';
+
+  @override
+  String get roleAccountant => 'Бухгалтер';
+
+  @override
+  String get errorConflict => 'Заявка уже изменилась. Проверьте её ещё раз';
+
+  @override
+  String get teamEntryHint => 'Сотрудники и приглашения';
+
+  @override
+  String get navSupply => 'Снабжение';
+
+  @override
+  String get supplyTitle => 'Снабжение';
+
+  @override
+  String get supplyNew => 'Новая заявка';
+
+  @override
+  String get supplyOrder => 'Заказать материалы';
+
+  @override
+  String get supplyFilterMine => 'Ждут вас';
+
+  @override
+  String supplyFilterMineCount(int count) {
+    return 'Ждут вас · $count';
+  }
+
+  @override
+  String get supplyFilterOpen => 'Все в работе';
+
+  @override
+  String get supplyFilterClosed => 'Завершённые';
+
+  @override
+  String get supplyEmptyMine => 'От вас ничего не ждут';
+
+  @override
+  String get supplyEmptyOpen => 'Нет заявок в работе';
+
+  @override
+  String get supplyEmptyClosed => 'Завершённых заявок пока нет';
+
+  @override
+  String get supplyEmptyForemanHint =>
+      'Нажмите «Новая заявка», чтобы заказать материалы на объект';
+
+  @override
+  String get supplyNotFound => 'Заявка не найдена';
+
+  @override
+  String get supplySumToApprove => 'Ждут утверждения';
+
+  @override
+  String get supplySumOnTheWay => 'Выдано, ещё не на объекте';
+
+  @override
+  String supplyNumber(int number) {
+    return 'Заявка №$number';
+  }
+
+  @override
+  String get supplyStatusRequested => 'Ждёт цен';
+
+  @override
+  String get supplyStatusPriced => 'Ждёт утверждения';
+
+  @override
+  String get supplyStatusApproved => 'Ждёт денег';
+
+  @override
+  String get supplyStatusFunded => 'Закупка';
+
+  @override
+  String get supplyStatusPurchased => 'В пути';
+
+  @override
+  String get supplyStatusPartial => 'Получена частично';
+
+  @override
+  String get supplyStatusReceived => 'Получена';
+
+  @override
+  String get supplyStatusRejected => 'Отклонена';
+
+  @override
+  String get supplyStatusCancelled => 'Отменена';
+
+  @override
+  String get supplyEventCreated => 'Заявка создана';
+
+  @override
+  String get supplyEventPriced => 'Цены поставлены';
+
+  @override
+  String get supplyEventApproved => 'Сумма утверждена';
+
+  @override
+  String get supplyEventReturned => 'Возвращена на пересчёт';
+
+  @override
+  String get supplyEventRejected => 'Заявка отклонена';
+
+  @override
+  String get supplyEventFunded => 'Деньги выданы';
+
+  @override
+  String get supplyEventPurchased => 'Материалы закуплены';
+
+  @override
+  String get supplyEventReceived => 'Доставка принята';
+
+  @override
+  String get supplyEventClosed => 'Закрыта без остатка';
+
+  @override
+  String get supplyEventCancelled => 'Заявка отменена';
+
+  @override
+  String supplyWaitingFor(String role) {
+    return 'Ждём: $role';
+  }
+
+  @override
+  String supplyStepOf(int step, int count) {
+    return 'Шаг $step из $count';
+  }
+
+  @override
+  String supplyAuthor(String name) {
+    return 'Заказал(а): $name';
+  }
+
+  @override
+  String supplyNeededBy(String date) {
+    return 'Нужно к дате: $date';
+  }
+
+  @override
+  String get supplyNeededByLabel => 'К какому дню нужно';
+
+  @override
+  String get supplyNeededByEmpty => 'Не указано';
+
+  @override
+  String get supplyMaterials => 'Материалы';
+
+  @override
+  String get supplyUnits => 'шт,меш.,кг,т,м,м²,м³,л,лист,рул.';
+
+  @override
+  String get supplyItemName => 'Материал';
+
+  @override
+  String get supplyItemNameHint => 'Цемент М400';
+
+  @override
+  String supplyItemQuantity(String unit) {
+    return 'Количество, $unit';
+  }
+
+  @override
+  String get supplyAddItem => 'Добавить материал';
+
+  @override
+  String get supplyInvalidNumber => 'Введите число больше нуля';
+
+  @override
+  String get supplyNote => 'Примечание';
+
+  @override
+  String get supplyNoteHint => 'Марка, размеры, куда привезти';
+
+  @override
+  String get supplySend => 'Отправить снабжению';
+
+  @override
+  String supplyCreated(int number) {
+    return 'Заявка №$number отправлена';
+  }
+
+  @override
+  String get supplyTotal => 'Итого';
+
+  @override
+  String get supplyItemSum => 'Сумма';
+
+  @override
+  String supplyPricePer(String unit) {
+    return 'Цена за $unit, сом';
+  }
+
+  @override
+  String get supplySendToApproval => 'Отправить на утверждение';
+
+  @override
+  String get supplyPricesSent => 'Цены отправлены на утверждение';
+
+  @override
+  String get supplyComment => 'Комментарий';
+
+  @override
+  String get supplyPriceCommentHint => 'Поставщик, условия, срок доставки';
+
+  @override
+  String get supplyReason => 'Причина';
+
+  @override
+  String get supplyReasonHint => 'Её увидят все участники заявки';
+
+  @override
+  String get supplyActionPrice => 'Поставить цены';
+
+  @override
+  String get supplyApprove => 'Утвердить';
+
+  @override
+  String supplyApproveTitle(String amount) {
+    return 'Утвердить $amount?';
+  }
+
+  @override
+  String get supplyApproveText =>
+      'После этого бухгалтерия сможет выдать деньги снабжению.';
+
+  @override
+  String get supplyActionReturn => 'На пересчёт';
+
+  @override
+  String get supplyActionReject => 'Отклонить';
+
+  @override
+  String get supplyActionCancel => 'Отменить заявку';
+
+  @override
+  String get supplyCancelText =>
+      'Снабжение больше не увидит эту заявку среди новых.';
+
+  @override
+  String get supplyActionFund => 'Выдать деньги';
+
+  @override
+  String supplyFundTitle(String amount) {
+    return 'Выдать $amount';
+  }
+
+  @override
+  String get supplyFundHint =>
+      'Выберите, как вы передали деньги снабжению. Приложение только записывает выдачу, само оно ничего не переводит.';
+
+  @override
+  String get supplyPaymentCash => 'Наличными';
+
+  @override
+  String get supplyPaymentTransfer => 'Переводом на счёт';
+
+  @override
+  String get supplyPaymentLabel => 'Как выдано';
+
+  @override
+  String get supplyActionPurchase => 'Отметить закупку';
+
+  @override
+  String get supplyGiven => 'Выдано';
+
+  @override
+  String get supplySpentLabel => 'Потрачено, сом';
+
+  @override
+  String get supplySpent => 'Потрачено';
+
+  @override
+  String get supplyOverspent => 'Перерасход';
+
+  @override
+  String get supplySaved => 'Осталось';
+
+  @override
+  String get supplyReceiptPhotos => 'Фото чека';
+
+  @override
+  String get supplyPurchaseCommentHint => 'Где куплено, когда привезут';
+
+  @override
+  String get supplyPurchaseSubmit => 'Материалы закуплены';
+
+  @override
+  String get supplyPurchaseSaved => 'Закупка отмечена, ждём доставку';
+
+  @override
+  String get supplyActionReceive => 'Принять доставку';
+
+  @override
+  String get supplyReceiveHint =>
+      'Укажите, сколько всего уже на объекте. Если привезли не всё, исправьте количество.';
+
+  @override
+  String supplyOrdered(String quantity) {
+    return 'Заказано: $quantity';
+  }
+
+  @override
+  String supplyReceivedLabel(String unit) {
+    return 'Всего получено, $unit';
+  }
+
+  @override
+  String supplyReceivedBefore(String quantity) {
+    return 'Раньше уже принято $quantity';
+  }
+
+  @override
+  String supplyArrived(String quantity) {
+    return 'Получено: $quantity';
+  }
+
+  @override
+  String get supplyNothingReceived => 'Укажите, что привезли';
+
+  @override
+  String get supplyDeliveryPhotos => 'Фото доставки';
+
+  @override
+  String get supplyReceiveCommentHint => 'Качество, чего не хватает';
+
+  @override
+  String get supplyReceiveSubmit => 'Всё получено';
+
+  @override
+  String get supplyReceiveSubmitPart => 'Получено частично';
+
+  @override
+  String get supplyReceivedAll => 'Доставка принята';
+
+  @override
+  String get supplyReceivedPart => 'Принято частично, заявка ждёт остаток';
+
+  @override
+  String get supplyActionClose => 'Закрыть без остатка';
+
+  @override
+  String get supplyHistory => 'История';
+
+  @override
+  String moneyAmount(String amount) {
+    return '$amount сом';
+  }
 }

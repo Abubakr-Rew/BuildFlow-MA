@@ -59,6 +59,8 @@ const _sections = {
   UserRole.owner: Routes.ownerTeam,
   UserRole.foreman: Routes.foremanNewReport,
   UserRole.worker: Routes.workerReports,
+  UserRole.supplier: Routes.supplierProfile,
+  UserRole.accountant: Routes.accountantProfile,
 };
 
 /// [authRedirect] on an install that has already seen the onboarding, once
@@ -179,6 +181,7 @@ void main() {
         test('can open project and report details', () {
           expect(_redirect(auth, Routes.project('project-1')), isNull);
           expect(_redirect(auth, Routes.report('report-1')), isNull);
+          expect(_redirect(auth, Routes.supply('supply-1')), isNull);
         });
 
         test('can open people search', () {
@@ -385,7 +388,7 @@ void main() {
         await settle(tester);
       }
 
-      // Directors have a team tab with the search in its header.
+      // The director's team has the search in its header.
       await login(tester, 'owner@buildflow.kg');
       router.go(Routes.ownerTeam);
       await settle(tester);

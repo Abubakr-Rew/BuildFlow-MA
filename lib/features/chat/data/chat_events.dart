@@ -19,6 +19,7 @@ sealed class ChatEvent {
     'message.listened',
     'chat.updated',
     'chat.removed',
+    'supply.updated',
   ];
 
   /// The body of an event (`{"type": "message.created", "chatId": …}`);
@@ -42,6 +43,7 @@ sealed class ChatEvent {
             Chat.fromJson(json['chat'] as Map<String, dynamic>),
           ),
         'chat.removed' => ChatRemoved(json['chatId'] as String),
+        'supply.updated' => SupplyUpdated(json['requestId'] as String),
         _ => null,
       };
 }
@@ -88,6 +90,14 @@ class ChatRemoved extends ChatEvent {
   const ChatRemoved(this.chatId);
 
   final String chatId;
+}
+
+/// A supply request the user sees was created or moved on. Not about a chat,
+/// but a user has one channel: `chatRepositoryProvider` passes it on.
+class SupplyUpdated extends ChatEvent {
+  const SupplyUpdated(this.requestId);
+
+  final String requestId;
 }
 
 // ── The channel ──────────────────────────────────────────────

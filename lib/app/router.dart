@@ -4,6 +4,7 @@ import 'package:buildflow/core/photos/lost_capture.dart';
 import 'package:buildflow/core/photos/photo_providers.dart';
 import 'package:buildflow/core/widgets/bf_bottom_nav.dart';
 import 'package:buildflow/features/auth/domain/entities/user.dart';
+import 'package:buildflow/features/auth/domain/entities/user_role.dart';
 import 'package:buildflow/features/auth/presentation/providers/auth_provider.dart';
 import 'package:buildflow/features/auth/presentation/providers/launch_phase_provider.dart';
 import 'package:buildflow/features/auth/presentation/screens/join_screen.dart';
@@ -21,6 +22,9 @@ import 'package:buildflow/features/projects/presentation/screens/project_list_sc
 import 'package:buildflow/features/reports/presentation/screens/new_report_screen.dart';
 import 'package:buildflow/features/reports/presentation/screens/report_detail_screen.dart';
 import 'package:buildflow/features/reports/presentation/screens/report_list_screen.dart';
+import 'package:buildflow/features/supply/presentation/providers/supply_provider.dart';
+import 'package:buildflow/features/supply/presentation/screens/supply_detail_screen.dart';
+import 'package:buildflow/features/supply/presentation/screens/supply_list_screen.dart';
 import 'package:buildflow/features/team/presentation/screens/people_search_screen.dart';
 import 'package:buildflow/features/team/presentation/screens/team_list_screen.dart';
 import 'package:flutter/material.dart';
@@ -29,7 +33,7 @@ import 'package:go_router/go_router.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
-const _rolePrefixes = ['/owner', '/foreman', '/worker'];
+final _rolePrefixes = [for (final role in UserRole.values) Routes.prefixFor(role)];
 
 /// Where to send the user who is opening [path], or `null` to let them stay.
 ///
@@ -157,21 +161,37 @@ final routerProvider = Provider<GoRouter>((ref) {
             ChatScreen(chatId: state.pathParameters['id']!),
       ),
 
-      // Director shell: Объекты · Команда · Чаты · Отчёты · Профиль
+      GoRoute(
+        path: Routes.supplyDetail,
+        builder: (_, state) =>
+            SupplyDetailScreen(requestId: state.pathParameters['id']!),
+      ),
+      // The director's team, opened from the profile, and the foreman's
+      // sent reports, opened from the new report.
+      GoRoute(
+        path: Routes.ownerTeam,
+        builder: (_, __) => const TeamListScreen(),
+      ),
+      GoRoute(
+        path: Routes.foremanReports,
+        builder: (_, __) => const ReportListScreen(),
+      ),
+
+      // Director shell: Объекты · Снабжение · Чаты · Отчёты · Профиль
       _shell(_ShellRole.owner, afterSplash, [
         (Routes.ownerProjects, const ProjectListScreen()),
-        (Routes.ownerTeam, const TeamListScreen()),
+        (Routes.ownerSupply, const SupplyListScreen()),
         (Routes.ownerChats, const ChatListScreen()),
         (Routes.ownerReports, const ReportListScreen()),
         (Routes.ownerProfile, const ProfileScreen()),
       ]),
 
-      // Foreman shell: Объекты · Чаты · Отчёт · История · Профиль
+      // Foreman shell: Объекты · Чаты · Отчёт · Снабжение · Профиль
       _shell(_ShellRole.foreman, afterSplash, [
         (Routes.foremanProjects, const ProjectListScreen()),
         (Routes.foremanChats, const ChatListScreen()),
         (Routes.foremanNewReport, const NewReportScreen()),
-        (Routes.foremanReports, const ReportListScreen()),
+        (Routes.foremanSupply, const SupplyListScreen()),
         (Routes.foremanProfile, const ProfileScreen()),
       ]),
 
@@ -181,6 +201,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         (Routes.workerChats, const ChatListScreen()),
         (Routes.workerReports, const ReportListScreen()),
         (Routes.workerProfile, const ProfileScreen()),
+      ]),
+
+      // Office shells: Снабжение · Чаты · Профиль
+      _shell(_ShellRole.supplier, afterSplash, [
+        (Routes.supplierSupply, const SupplyListScreen()),
+        (Routes.supplierChats, const ChatListScreen()),
+        (Routes.supplierProfile, const ProfileScreen()),
+      ]),
+      _shell(_ShellRole.accountant, afterSplash, [
+        (Routes.accountantSupply, const SupplyListScreen()),
+        (Routes.accountantChats, const ChatListScreen()),
+        (Routes.accountantProfile, const ProfileScreen()),
       ]),
     ],
     redirect: (context, state) => authRedirect(
@@ -261,7 +293,7 @@ StatefulShellRoute _shell(
 
 // ── Shell scaffold with bottom navigation ─────────────────────
 
-enum _ShellRole { owner, foreman, worker }
+enum _ShellRole { owner, foreman, worker, supplier, accountant }
 
 class _RoleShell extends ConsumerWidget {
   const _RoleShell({required this.role, required this.shell});
@@ -294,15 +326,17 @@ class _RoleShell extends ConsumerWidget {
       label: l10n.navChats,
       badgeCount: ref.watch(totalUnreadProvider),
     );
+    BfNavItem supply() => BfNavItem(
+          icon: Icons.local_shipping_outlined,
+          selectedIcon: Icons.local_shipping_rounded,
+          label: l10n.navSupply,
+          badgeCount: ref.watch(supplyAwaitingProvider).length,
+        );
 
     final destinations = switch (role) {
       _ShellRole.owner => [
           projects,
-          BfNavItem(
-            icon: Icons.group_outlined,
-            selectedIcon: Icons.group,
-            label: l10n.navTeam,
-          ),
+          supply(),
           chats,
           reports,
           profile,
@@ -316,14 +350,15 @@ class _RoleShell extends ConsumerWidget {
             label: l10n.navNewReport,
             prominent: true,
           ),
-          BfNavItem(
-            icon: Icons.history_rounded,
-            selectedIcon: Icons.history_rounded,
-            label: l10n.navHistory,
-          ),
+          supply(),
           profile,
         ],
       _ShellRole.worker => [projects, chats, reports, profile],
+      _ShellRole.supplier || _ShellRole.accountant => [
+          supply(),
+          chats,
+          profile,
+        ],
     };
 
     return Scaffold(
@@ -378,6 +413,9 @@ class _LostCaptureOpenerState extends ConsumerState<_LostCaptureOpener> {
     switch (target.kind) {
       case CaptureKind.chat:
         context.push(Routes.chat(target.id!));
+      // The shot waits until its purchase or delivery form is opened.
+      case CaptureKind.supply:
+        context.push(Routes.supply(target.id!));
       case CaptureKind.report when widget.role == _ShellRole.foreman:
         context.go(Routes.foremanNewReport);
       case CaptureKind.report:
