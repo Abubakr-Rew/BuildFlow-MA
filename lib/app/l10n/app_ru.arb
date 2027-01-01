@@ -1037,7 +1037,7 @@
   "supplyMaterials": "Материалы",
   "@supplyMaterials": {"description": "Materials of a supply request"},
 
-  "supplyUnits": "шт,мешок,кг,т,м,м²,м³,л,лист,рулон",
+  "supplyUnits": "шт,меш.,кг,т,м,м²,м³,л,лист,рул.",
   "@supplyUnits": {"description": "Units of measure, comma separated, the first is the default"},
 
   "supplyItemName": "Материал",

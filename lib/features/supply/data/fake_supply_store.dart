@@ -214,7 +214,7 @@ class FakeSupplyStore {
             id: 'supply-5-1',
             name: 'Цемент М400',
             quantity: 120,
-            unit: 'мешок',
+            unit: 'меш.',
             price: 430,
           ),
           SupplyItem(

@@ -174,10 +174,13 @@ class _NewSupplyRequestScreenState
               spacing: AppTheme.spacing8,
               children: [
                 for (final p in active)
-                  BfChip(
-                    label: p.name,
-                    selected: p.id == project?.id,
-                    onTap: () => setState(() => _projectId = p.id),
+                  // A chip in a Wrap would take the whole line.
+                  IntrinsicWidth(
+                    child: BfChip(
+                      label: p.name,
+                      selected: p.id == project?.id,
+                      onTap: () => setState(() => _projectId = p.id),
+                    ),
                   ),
               ],
             ),
@@ -299,7 +302,13 @@ class _ItemCard extends StatelessWidget {
             spacing: AppTheme.spacing8,
             children: [
               for (final u in units)
-                BfChip(label: u, selected: u == unit, onTap: () => onUnit(u)),
+                IntrinsicWidth(
+                  child: BfChip(
+                    label: u,
+                    selected: u == unit,
+                    onTap: () => onUnit(u),
+                  ),
+                ),
             ],
           ),
         ],

@@ -42,7 +42,7 @@ extension SupplyTexts on AppLocalizations {
   /// «112 500 сом».
   String money(double amount) => moneyAmount(NumberText.amount(amount));
 
-  /// «50 мешок», «1,5 т».
+  /// «50 меш.», «1,5 т».
   String supplyQuantity(double quantity, String unit) =>
       '${NumberText.quantity(quantity)} $unit';
 

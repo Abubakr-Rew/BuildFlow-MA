@@ -2095,7 +2095,7 @@ abstract class AppLocalizations {
   /// Units of measure, comma separated, the first is the default
   ///
   /// In ru, this message translates to:
-  /// **'шт,мешок,кг,т,м,м²,м³,л,лист,рулон'**
+  /// **'шт,меш.,кг,т,м,м²,м³,л,лист,рул.'**
   String get supplyUnits;
 
   /// Form: name of a material

@@ -1105,7 +1105,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get supplyMaterials => 'Материалы';
 
   @override
-  String get supplyUnits => 'шт,мешок,кг,т,м,м²,м³,л,лист,рулон';
+  String get supplyUnits => 'шт,меш.,кг,т,м,м²,м³,л,лист,рул.';
 
   @override
   String get supplyItemName => 'Материал';

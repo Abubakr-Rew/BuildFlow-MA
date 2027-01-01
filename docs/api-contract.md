@@ -420,6 +420,35 @@ Authorization: Bearer <token>
 
 ---
 
+## Supply — заявки на материалы
+
+Путь заявки. Каждый шаг делает одна роль, сервер проверяет роль (403 `wrong_role`) и статус (409 `supply_changed`).
+
+| Статус | Чего ждёт | Кто делает шаг | Функция | Новый статус |
+|---|---|---|---|---|
+| — | | прораб объекта | `create_supply_request` | `requested` |
+| `requested` | цен | снабженец | `price_supply_request` | `priced` |
+| `priced` | утверждения | директор | `approve_supply_request` | `approved` |
+| `priced` | | директор | `return_supply_request` (причина) | `requested` |
+| `approved` | денег | бухгалтер | `fund_supply_request` (`cash` / `transfer`) | `funded` |
+| `funded` | закупки | снабженец | `purchase_supply_request` (сумма, до 5 фото чека) | `purchased` |
+| `purchased`, `partial` | доставки | прораб объекта | `receive_supply_request` (до 5 фото) | `received` или `partial` |
+| `partial` | | прораб или директор | `close_supply_request` (причина) | `received` |
+| `requested`, `priced` | | директор; снабженец — только `requested` | `reject_supply_request` (причина) | `rejected` |
+| `requested` | | автор | `cancel_supply_request` | `cancelled` |
+
+- **Видимость:** директор, снабженец и бухгалтер — все заявки компании, прораб — заявки своих объектов, строитель —
+  никаких. Снабженец и бухгалтер не видят объекты, отчёты и чаты объектов; название объекта приходит в заявке.
+- `create_supply_request` идемпотентна по `p_client_id`: повтор возвращает ту же заявку.
+- `approve_supply_request(p_id, p_total)`: директор утверждает сумму, которую видел. Если она уже другая — 409.
+- `receive_supply_request`: количество — **всего получено** к этому моменту, а не в этой поставке, поэтому повтор
+  запроса ничего не удваивает. Уменьшить уже принятое нельзя.
+- Деньги приложение только записывает, само ничего не переводит. Суммы в сомах, две цифры после запятой.
+- `get_supply_requests()` — все открытые и последние 200 завершённых, `get_supply_request(p_id)` — одна.
+- Событие канала пользователя: `{"type": "supply.updated", "requestId": "…"}`. Клиент перечитывает список.
+
+---
+
 ## Загрузка файлов
 
 Фото отчётов и чата и голосовые сообщения клиент загружает **напрямую в объектное хранилище** (S3-совместимое или Cloudinary) по
@@ -708,6 +737,7 @@ Authorization: Bearer <token>
 | 404 на `POST /auth/join` (код неизвестен, использован или истёк) | `invalidInviteCode` |
 | 404 на остальных запросах | `notFound` |
 | 409 (сейчас только `POST /auth/join`) | `emailTaken` |
+| 409 `supply_changed` (заявка на материалы уже на другом шаге или сумма изменилась) | `conflict` |
 | 403 `otp_expired` при проверке кода сброса пароля (Supabase Auth `verify`, `type: recovery`) | `invalidResetCode` |
 | 429 (сейчас `POST /auth/join`, `POST /chats/:id/messages` и `POST /uploads`) | `tooManyRequests` |
 | 5xx | `server` |
@@ -727,6 +757,8 @@ Authorization: Bearer <token>
 - `owner` — владелец компании
 - `foreman` — прораб
 - `worker` — строитель
+- `supplier` — снабженец
+- `accountant` — бухгалтер
 
 ### ProjectStatus
 - `active` — объект в работе

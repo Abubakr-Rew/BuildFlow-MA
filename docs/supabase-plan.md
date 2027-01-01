@@ -76,6 +76,16 @@
 5. **Первый директор:** `node --env-file=env/cloud.env --env-file=env/admin.env tool/create_owner.mjs --email …
    --name … --company …`, временный пароль — лично директору.
 
+### Ждёт в облаке: снабжение
+Две миграции: `20270102120000_supply_roles.sql` (роли) и `20270102120100_supply.sql`. Данные не меняют, только
+добавляют. Порядок важен:
+1. `npx supabase@2.122.0 db push --linked --dry-run` — должны быть ровно эти две, затем `db push --linked`.
+2. Новый APK (0.1.0+7) поставить **всем**. Старая версия не знает новых ролей: как только в компании появится
+   снабженец или бухгалтер, список команды и имена в чатах в ней перестанут загружаться.
+3. Только потом директор приглашает снабженца и бухгалтера (профиль → «Команда»).
+
+Новый APK без миграций покажет ошибку на вкладке «Снабжение», остальное работает.
+
 ### Ждёт в облаке: сброс пароля (этап B)
 Делает владелец проекта. Без шагов 1–2 письма в облаке либо не уходят (встроенная почта Supabase шлёт только членам
 команды проекта и не больше пары писем в час), либо приходят со ссылкой без кода.
@@ -182,6 +192,7 @@ supabase/
 | `DELETE /team/members/:id` | Edge Function `remove-member` → служебная RPC `remove_member(p_actor_id, p_member_id)` + admin API |
 | `GET /reports`, `/:id` | `get_reports(p_project_id?)`, `get_report(p_id)` |
 | `POST /reports` | `submit_report(p_project_id, p_text, p_photos)`, где `p_photos` — `[{attachmentId, takenAt}]`, до 5 |
+| Заявки на материалы | `get_supply_requests()`, `get_supply_request(p_id)` и по функции на шаг — таблица в api-contract.md, «Supply» |
 | `POST /uploads` | `create_upload(p_content_type, p_bytes, p_width?, p_height?, p_duration_ms?, p_waveform?)` → `{attachmentId, bucket, path}` |
 | `GET /chats` | `get_chats()` |
 | `GET /chats/:id/messages` | `get_messages(p_chat_id, p_before?, p_after?, p_limit?)` → `{messages, truncated}` |
@@ -275,6 +286,7 @@ Realtime Broadcast из базы: триггеры вызывают `realtime.se
 | `message.status` | авторам сообщений, которые только что прочитали; читателю — `chat.updated` с новым `unreadCount` |
 | `message.listened` | автору голосового |
 | `chat.removed` | тому, кого убрали из объекта; остальным — системное сообщение и `chat.updated` |
+| `supply.updated` | всем, кто видит заявку на материалы, включая автора шага; только id, клиент перечитывает список |
 | `chat.updated` | обоим при создании личного чата, всем при смене названия объекта |
 
 Кадр в канале — `{"event": "broadcast", "payload": {"event": "message.created", "payload": {...}}}`. Внутреннее

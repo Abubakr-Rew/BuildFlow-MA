@@ -50,7 +50,7 @@ void main() {
 
     await type(0, 'Цемент М500');
     await type(1, '50');
-    await press(find.widgetWithText(BfChip, 'мешок'));
+    await press(find.widgetWithText(BfChip, 'меш.'));
     await press(button(l10n.supplySend));
     expect(find.byType(SupplyListScreen), findsOneWidget);
 
@@ -59,7 +59,7 @@ void main() {
         .requests
         .singleWhere((r) => r.number == 7);
     final id = request().id;
-    expect(request().items.single.unit, 'мешок');
+    expect(request().items.single.unit, 'меш.');
     expect(find.text(l10n.supplyNumber(7)), findsOneWidget);
 
     Future<void> continueAs(String email) async {
