@@ -11,7 +11,11 @@ insert into client_functions values
   ('create_invite'), ('get_members'),
   ('create_upload'), ('get_reports'), ('get_report'), ('submit_report'),
   ('get_chats'), ('get_messages'), ('send_message'), ('get_or_create_direct'),
-  ('mark_read'), ('mark_listened');
+  ('mark_read'), ('mark_listened'),
+  ('get_supply_requests'), ('get_supply_request'), ('create_supply_request'),
+  ('price_supply_request'), ('approve_supply_request'), ('return_supply_request'),
+  ('reject_supply_request'), ('cancel_supply_request'), ('fund_supply_request'),
+  ('purchase_supply_request'), ('receive_supply_request'), ('close_supply_request');
 
 -- Called by Edge Functions with the service role key only.
 create temp table service_functions (name text primary key) on commit drop;

@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master, 'feat/**']
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.5
+          cache: true
+      - run: flutter pub get
+      - name: Generate code and texts
+        run: |
+          dart run build_runner build --delete-conflicting-outputs
+          flutter gen-l10n
+          git add -A -- lib
+          git diff --cached --binary -- lib > generated.patch
+      # Forgot to run the generators: apply this patch and commit it.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: generated-patch
+          path: generated.patch
+      - run: flutter analyze
+      - run: flutter test
+        if: success() || failure()
+      - name: Generated code is committed
+        if: success() || failure()
+        run: git diff --cached --stat --exit-code -- lib
+
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx --yes supabase@2.122.0 db start
+      - run: npx --yes supabase@2.122.0 test db
