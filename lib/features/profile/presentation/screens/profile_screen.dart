@@ -1,4 +1,5 @@
 import 'package:buildflow/app/l10n/generated/app_localizations.dart';
+import 'package:buildflow/app/routes.dart';
 import 'package:buildflow/app/theme/app_theme.dart';
 import 'package:buildflow/app/theme/theme_extensions.dart';
 import 'package:buildflow/core/widgets/avatar_initials.dart';
@@ -10,8 +11,9 @@ import 'package:buildflow/features/auth/presentation/role_label.dart';
 import 'package:buildflow/features/profile/presentation/providers/profile_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-/// Profile screen — role info, theme toggle, logout.
+/// Profile screen — role info, the director's team, theme toggle, logout.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -69,6 +71,19 @@ class ProfileScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  if (user?.role.isOwner ?? false) ...[
+                    const SizedBox(height: AppTheme.cardGap),
+                    BfCard(
+                      padding: EdgeInsets.zero,
+                      child: ListTile(
+                        leading: const Icon(Icons.group_rounded),
+                        title: Text(l10n.navTeam),
+                        subtitle: Text(l10n.teamEntryHint),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => context.push(Routes.ownerTeam),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: AppTheme.cardGap),
                   BfCard(
                     padding: EdgeInsets.zero,

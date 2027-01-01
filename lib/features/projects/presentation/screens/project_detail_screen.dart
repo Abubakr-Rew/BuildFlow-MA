@@ -25,6 +25,7 @@ import 'package:buildflow/features/projects/presentation/widgets/project_status_
 import 'package:buildflow/features/reports/presentation/providers/report_provider.dart';
 import 'package:buildflow/features/reports/presentation/screens/new_report_screen.dart';
 import 'package:buildflow/features/reports/presentation/widgets/report_card.dart';
+import 'package:buildflow/features/supply/presentation/screens/new_supply_request_screen.dart';
 import 'package:buildflow/features/team/domain/entities/member.dart';
 import 'package:buildflow/features/team/presentation/providers/team_provider.dart';
 import 'package:flutter/material.dart';
@@ -145,6 +146,18 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen>
                         MaterialPageRoute<void>(
                           builder: (_) =>
                               NewReportScreen(initialProjectId: loaded.id),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppTheme.spacing12),
+                    _ActionTile(
+                      icon: Icons.local_shipping_rounded,
+                      label: l10n.supplyOrder,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => NewSupplyRequestScreen(
+                            initialProjectId: loaded.id,
+                          ),
                         ),
                       ),
                     ),

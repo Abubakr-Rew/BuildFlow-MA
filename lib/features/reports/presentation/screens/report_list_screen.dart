@@ -33,8 +33,11 @@ class ReportListScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ScreenHeader(
-              // The foreman's tab is «История», next to the new report.
+              // The foreman's is «История», opened from the new report.
               title: isForeman ? l10n.reportHistoryTitle : l10n.reportsTitle,
+              onBack: Navigator.of(context).canPop()
+                  ? () => Navigator.of(context).pop()
+                  : null,
             ),
             Expanded(
               child: RefreshIndicator(

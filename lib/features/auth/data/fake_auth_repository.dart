@@ -99,6 +99,26 @@ class FakeAuthRepository implements AuthRepository {
       ),
       password: '123456',
     ),
+    'supplier@buildflow.kg': const FakeUserRecord(
+      user: User(
+        id: 'user-supplier-1',
+        email: 'supplier@buildflow.kg',
+        name: 'Нурбек Сатыбалдиев',
+        role: UserRole.supplier,
+        companyId: _companyId,
+      ),
+      password: '123456',
+    ),
+    'accountant@buildflow.kg': const FakeUserRecord(
+      user: User(
+        id: 'user-accountant-1',
+        email: 'accountant@buildflow.kg',
+        name: 'Айгуль Осмонова',
+        role: UserRole.accountant,
+        companyId: _companyId,
+      ),
+      password: '123456',
+    ),
   };
 
   Company get company => _company;

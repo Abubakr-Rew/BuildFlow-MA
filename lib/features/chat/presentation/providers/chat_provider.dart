@@ -21,6 +21,7 @@ import 'package:buildflow/features/chat/domain/entities/message.dart';
 import 'package:buildflow/features/chat/domain/entities/message_attachment.dart';
 import 'package:buildflow/features/chat/domain/repositories/chat_repository.dart';
 import 'package:buildflow/features/chat/presentation/providers/fake_chat_store_provider.dart';
+import 'package:buildflow/features/supply/presentation/providers/supply_ping_provider.dart';
 import 'package:buildflow/features/team/domain/entities/member.dart';
 import 'package:buildflow/features/team/presentation/providers/team_provider.dart';
 import 'package:flutter/widgets.dart';
@@ -56,6 +57,8 @@ final chatEventsFactoryProvider = Provider<ChatEvents Function(String userId)>(
 SupabaseChatRepository supabaseChatRepository(Ref ref) {
   final userId = ref.watch(currentUserProvider.select((u) => u?.id));
   final gateway = ref.watch(supabaseGatewayProvider);
+  final events =
+      userId == null ? null : ref.watch(chatEventsFactoryProvider)(userId);
   final repo = SupabaseChatRepository(
     gateway: gateway,
     uploads: SupabaseUploads(
@@ -64,13 +67,25 @@ SupabaseChatRepository supabaseChatRepository(Ref ref) {
       onUploaded: ref.watch(remoteFilesProvider).adopt,
     ),
     userId: userId,
-    events: userId == null ? null : ref.watch(chatEventsFactoryProvider)(userId),
+    events: events,
   );
+  // The user has one channel: news of supply requests come over it too.
+  final pingSupply = ref.read(supplyPingProvider.notifier).ping;
+  final supplyNews = [
+    events?.events.where((e) => e is SupplyUpdated).listen((_) => pingSupply()),
+    events?.rejoined.listen((_) => pingSupply()),
+  ];
   final lifecycle = AppLifecycleListener(
-    onResume: () => unawaited(repo.onAppResumed()),
+    onResume: () {
+      unawaited(repo.onAppResumed());
+      pingSupply();
+    },
   );
   ref.onDispose(() {
     lifecycle.dispose();
+    for (final subscription in supplyNews) {
+      unawaited(subscription?.cancel());
+    }
     unawaited(repo.dispose());
   });
   return repo;

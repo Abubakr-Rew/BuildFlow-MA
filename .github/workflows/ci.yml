@@ -28,19 +28,15 @@ jobs:
         run: |
           dart run build_runner build --delete-conflicting-outputs
           flutter gen-l10n
-          git add -A -- lib
-          git diff --cached --binary -- lib > generated.patch
-      # Forgot to run the generators: apply this patch and commit it.
-      - uses: actions/upload-artifact@v4
-        with:
-          name: generated-patch
-          path: generated.patch
       - run: flutter analyze
       - run: flutter test
         if: success() || failure()
       - name: Generated code is committed
         if: success() || failure()
-        run: git diff --cached --stat --exit-code -- lib
+        # Forgot to run the generators: the diff to commit is in the log.
+        run: |
+          git add -A -- lib
+          git diff --cached --exit-code -- lib
 
   database:
     runs-on: ubuntu-latest

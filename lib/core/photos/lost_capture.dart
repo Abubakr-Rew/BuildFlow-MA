@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 /// Local storage key of the [CaptureTarget] saved while the camera is open.
 const pendingCaptureKey = 'pending_camera_capture';
 
-enum CaptureKind { chat, report }
+enum CaptureKind { chat, report, supply }
 
 /// Where a camera shot belongs. Saved before the camera opens and removed
 /// when it closes: if Android kills the app meanwhile, the next start knows
@@ -18,6 +18,11 @@ class CaptureTarget {
       : kind = CaptureKind.report,
         id = projectId;
 
+  /// A receipt or a delivery photo of a supply request.
+  const CaptureTarget.supply({required this.userId, required String requestId})
+      : kind = CaptureKind.supply,
+        id = requestId;
+
   const CaptureTarget._(this.kind, this.userId, this.id);
 
   final CaptureKind kind;
@@ -25,7 +30,8 @@ class CaptureTarget {
   /// Who was taking the photo: someone else signed in gets nothing.
   final String userId;
 
-  /// The chat, or the project of the report if one was chosen.
+  /// The chat, the supply request, or the project of the report if one was
+  /// chosen.
   final String? id;
 
   Map<String, Object?> toJson() => {
@@ -44,7 +50,7 @@ class CaptureTarget {
     if (kind == null || userId is! String || (id != null && id is! String)) {
       return null;
     }
-    if (kind == CaptureKind.chat && id == null) return null;
+    if (kind != CaptureKind.report && id == null) return null;
     return CaptureTarget._(kind, userId, id as String?);
   }
 

@@ -21,6 +21,7 @@ void main() {
     FailureCode.forbidden: l10n.errorForbidden,
     FailureCode.notFound: l10n.errorNotFound,
     FailureCode.validation: l10n.errorValidation,
+    FailureCode.conflict: l10n.errorConflict,
     FailureCode.tooManyRequests: l10n.errorTooManyRequests,
     FailureCode.photoProcessing: l10n.errorPhotoProcessing,
     FailureCode.unknown: l10n.errorUnknown,

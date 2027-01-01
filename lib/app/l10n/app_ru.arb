@@ -718,8 +718,6 @@
   "navChats": "Чаты",
   "@navChats": {"description": "Bottom navigation: chats tab"},
 
-  "navHistory": "История",
-  "@navHistory": {"description": "Bottom navigation for the foreman: the list of reports"},
 
   "reportHistoryTitle": "История",
   "@reportHistoryTitle": {"description": "Title of the foreman's report list tab"},
@@ -899,5 +897,320 @@
   "@voiceUploading": {"description": "Semantics of the ring around a voice note being sent"},
 
   "voiceDownloading": "Голосовое скачивается",
-  "@voiceDownloading": {"description": "Semantics of the ring around a voice note whose file downloads before it plays"}
+  "@voiceDownloading": {"description": "Semantics of the ring around a voice note whose file downloads before it plays"},
+
+  "roleSupplier": "Снабженец",
+  "@roleSupplier": {"description": "Supplier role label"},
+
+  "roleAccountant": "Бухгалтер",
+  "@roleAccountant": {"description": "Accountant role label"},
+
+  "errorConflict": "Заявка уже изменилась. Проверьте её ещё раз",
+  "@errorConflict": {"description": "FailureCode.conflict: someone else has moved the supply request on"},
+
+  "teamEntryHint": "Сотрудники и приглашения",
+  "@teamEntryHint": {"description": "Profile: subtitle of the director's team entry"},
+
+  "navSupply": "Снабжение",
+  "@navSupply": {"description": "Supply nav label"},
+
+  "supplyTitle": "Снабжение",
+  "@supplyTitle": {"description": "Supply requests screen title"},
+
+  "supplyNew": "Новая заявка",
+  "@supplyNew": {"description": "Creates a supply request; also the form title"},
+
+  "supplyOrder": "Заказать материалы",
+  "@supplyOrder": {"description": "Project page tile: a new supply request for the project"},
+
+  "supplyFilterMine": "Ждут вас",
+  "@supplyFilterMine": {"description": "Supply filter: requests waiting for the user's step"},
+
+  "supplyFilterMineCount": "Ждут вас · {count}",
+  "@supplyFilterMineCount": {"description": "The same filter with the number of requests", "placeholders": {"count": {"type": "int"}}},
+
+  "supplyFilterOpen": "Все в работе",
+  "@supplyFilterOpen": {"description": "Supply filter: open requests"},
+
+  "supplyFilterClosed": "Завершённые",
+  "@supplyFilterClosed": {"description": "Supply filter: received, rejected and cancelled"},
+
+  "supplyEmptyMine": "От вас ничего не ждут",
+  "@supplyEmptyMine": {"description": "No supply requests wait for the user"},
+
+  "supplyEmptyOpen": "Нет заявок в работе",
+  "@supplyEmptyOpen": {"description": "No open supply requests"},
+
+  "supplyEmptyClosed": "Завершённых заявок пока нет",
+  "@supplyEmptyClosed": {"description": "No closed supply requests"},
+
+  "supplyEmptyForemanHint": "Нажмите «Новая заявка», чтобы заказать материалы на объект",
+  "@supplyEmptyForemanHint": {"description": "Hint for a foreman without open requests"},
+
+  "supplyNotFound": "Заявка не найдена",
+  "@supplyNotFound": {"description": "The supply request doesn't exist or isn't visible"},
+
+  "supplySumToApprove": "Ждут утверждения",
+  "@supplySumToApprove": {"description": "Director's summary: sum of requests to approve"},
+
+  "supplySumOnTheWay": "Выдано, ещё не на объекте",
+  "@supplySumOnTheWay": {"description": "Director's summary: money given for materials that haven't arrived"},
+
+  "supplyNumber": "Заявка №{number}",
+  "@supplyNumber": {"description": "Supply request by number", "placeholders": {"number": {"type": "int"}}},
+
+  "supplyStatusRequested": "Ждёт цен",
+  "@supplyStatusRequested": {"description": "Supply status: waits for the supplier"},
+
+  "supplyStatusPriced": "Ждёт утверждения",
+  "@supplyStatusPriced": {"description": "Supply status: waits for the owner"},
+
+  "supplyStatusApproved": "Ждёт денег",
+  "@supplyStatusApproved": {"description": "Supply status: waits for the accountant"},
+
+  "supplyStatusFunded": "Закупка",
+  "@supplyStatusFunded": {"description": "Supply status: the supplier is buying"},
+
+  "supplyStatusPurchased": "В пути",
+  "@supplyStatusPurchased": {"description": "Supply status: bought, waits for the foreman"},
+
+  "supplyStatusPartial": "Получена частично",
+  "@supplyStatusPartial": {"description": "Supply status: a part has arrived"},
+
+  "supplyStatusReceived": "Получена",
+  "@supplyStatusReceived": {"description": "Supply status: done"},
+
+  "supplyStatusRejected": "Отклонена",
+  "@supplyStatusRejected": {"description": "Supply status: rejected"},
+
+  "supplyStatusCancelled": "Отменена",
+  "@supplyStatusCancelled": {"description": "Supply status: cancelled by the author"},
+
+  "supplyEventCreated": "Заявка создана",
+  "@supplyEventCreated": {"description": "Supply history"},
+
+  "supplyEventPriced": "Цены поставлены",
+  "@supplyEventPriced": {"description": "Supply history"},
+
+  "supplyEventApproved": "Сумма утверждена",
+  "@supplyEventApproved": {"description": "Supply history"},
+
+  "supplyEventReturned": "Возвращена на пересчёт",
+  "@supplyEventReturned": {"description": "Supply history"},
+
+  "supplyEventRejected": "Заявка отклонена",
+  "@supplyEventRejected": {"description": "Supply history"},
+
+  "supplyEventFunded": "Деньги выданы",
+  "@supplyEventFunded": {"description": "Supply history"},
+
+  "supplyEventPurchased": "Материалы закуплены",
+  "@supplyEventPurchased": {"description": "Supply history"},
+
+  "supplyEventReceived": "Доставка принята",
+  "@supplyEventReceived": {"description": "Supply history"},
+
+  "supplyEventClosed": "Закрыта без остатка",
+  "@supplyEventClosed": {"description": "Supply history: closed with a part missing"},
+
+  "supplyEventCancelled": "Заявка отменена",
+  "@supplyEventCancelled": {"description": "Supply history"},
+
+  "supplyWaitingFor": "Ждём: {role}",
+  "@supplyWaitingFor": {"description": "Whose step it is", "placeholders": {"role": {"type": "String"}}},
+
+  "supplyStepOf": "Шаг {step} из {count}",
+  "@supplyStepOf": {"description": "Semantics of the progress segments", "placeholders": {"step": {"type": "int"}, "count": {"type": "int"}}},
+
+  "supplyAuthor": "Заказал(а): {name}",
+  "@supplyAuthor": {"description": "Author of the supply request", "placeholders": {"name": {"type": "String"}}},
+
+  "supplyNeededBy": "Нужно к дате: {date}",
+  "@supplyNeededBy": {"description": "The day the materials are needed by", "placeholders": {"date": {"type": "String"}}},
+
+  "supplyNeededByLabel": "К какому дню нужно",
+  "@supplyNeededByLabel": {"description": "Form: the day the materials are needed by"},
+
+  "supplyNeededByEmpty": "Не указано",
+  "@supplyNeededByEmpty": {"description": "Form: no day chosen"},
+
+  "supplyMaterials": "Материалы",
+  "@supplyMaterials": {"description": "Materials of a supply request"},
+
+  "supplyUnits": "шт,мешок,кг,т,м,м²,м³,л,лист,рулон",
+  "@supplyUnits": {"description": "Units of measure, comma separated, the first is the default"},
+
+  "supplyItemName": "Материал",
+  "@supplyItemName": {"description": "Form: name of a material"},
+
+  "supplyItemNameHint": "Цемент М400",
+  "@supplyItemNameHint": {"description": "Form: example of a material"},
+
+  "supplyItemQuantity": "Количество, {unit}",
+  "@supplyItemQuantity": {"description": "Form: quantity field", "placeholders": {"unit": {"type": "String"}}},
+
+  "supplyAddItem": "Добавить материал",
+  "@supplyAddItem": {"description": "Form: one more material"},
+
+  "supplyInvalidNumber": "Введите число больше нуля",
+  "@supplyInvalidNumber": {"description": "Validation of a price or a quantity"},
+
+  "supplyNote": "Примечание",
+  "@supplyNote": {"description": "Form: free text of a request"},
+
+  "supplyNoteHint": "Марка, размеры, куда привезти",
+  "@supplyNoteHint": {"description": "Form: hint of the note"},
+
+  "supplySend": "Отправить снабжению",
+  "@supplySend": {"description": "Form: sends the request"},
+
+  "supplyCreated": "Заявка №{number} отправлена",
+  "@supplyCreated": {"description": "Snackbar after creating a request", "placeholders": {"number": {"type": "int"}}},
+
+  "supplyTotal": "Итого",
+  "@supplyTotal": {"description": "Total of a request"},
+
+  "supplyItemSum": "Сумма",
+  "@supplyItemSum": {"description": "Sum of one material"},
+
+  "supplyPricePer": "Цена за {unit}, сом",
+  "@supplyPricePer": {"description": "Price field", "placeholders": {"unit": {"type": "String"}}},
+
+  "supplySendToApproval": "Отправить на утверждение",
+  "@supplySendToApproval": {"description": "Sends the prices to the owner"},
+
+  "supplyPricesSent": "Цены отправлены на утверждение",
+  "@supplyPricesSent": {"description": "Snackbar after pricing"},
+
+  "supplyComment": "Комментарий",
+  "@supplyComment": {"description": "Optional comment of a step"},
+
+  "supplyPriceCommentHint": "Поставщик, условия, срок доставки",
+  "@supplyPriceCommentHint": {"description": "Hint of the supplier's comment"},
+
+  "supplyReason": "Причина",
+  "@supplyReason": {"description": "Required reason of a return, rejection or closing"},
+
+  "supplyReasonHint": "Её увидят все участники заявки",
+  "@supplyReasonHint": {"description": "Hint of the reason field"},
+
+  "supplyActionPrice": "Поставить цены",
+  "@supplyActionPrice": {"description": "Supplier's step"},
+
+  "supplyApprove": "Утвердить",
+  "@supplyApprove": {"description": "Owner's step"},
+
+  "supplyApproveTitle": "Утвердить {amount}?",
+  "@supplyApproveTitle": {"description": "Confirmation title", "placeholders": {"amount": {"type": "String"}}},
+
+  "supplyApproveText": "После этого бухгалтерия сможет выдать деньги снабжению.",
+  "@supplyApproveText": {"description": "Confirmation text"},
+
+  "supplyActionReturn": "На пересчёт",
+  "@supplyActionReturn": {"description": "Owner sends the prices back"},
+
+  "supplyActionReject": "Отклонить",
+  "@supplyActionReject": {"description": "Refuses the request"},
+
+  "supplyActionCancel": "Отменить заявку",
+  "@supplyActionCancel": {"description": "The author takes the request back"},
+
+  "supplyCancelText": "Снабжение больше не увидит эту заявку среди новых.",
+  "@supplyCancelText": {"description": "Confirmation text of a cancellation"},
+
+  "supplyActionFund": "Выдать деньги",
+  "@supplyActionFund": {"description": "Accountant's step"},
+
+  "supplyFundTitle": "Выдать {amount}",
+  "@supplyFundTitle": {"description": "Title of the payment sheet", "placeholders": {"amount": {"type": "String"}}},
+
+  "supplyFundHint": "Выберите, как вы передали деньги снабжению. Приложение только записывает выдачу, само оно ничего не переводит.",
+  "@supplyFundHint": {"description": "Text of the payment sheet"},
+
+  "supplyPaymentCash": "Наличными",
+  "@supplyPaymentCash": {"description": "Payment method"},
+
+  "supplyPaymentTransfer": "Переводом на счёт",
+  "@supplyPaymentTransfer": {"description": "Payment method"},
+
+  "supplyPaymentLabel": "Как выдано",
+  "@supplyPaymentLabel": {"description": "Label of the payment method"},
+
+  "supplyActionPurchase": "Отметить закупку",
+  "@supplyActionPurchase": {"description": "Supplier's step after the money"},
+
+  "supplyGiven": "Выдано",
+  "@supplyGiven": {"description": "Money given for the request"},
+
+  "supplySpentLabel": "Потрачено, сом",
+  "@supplySpentLabel": {"description": "Field: what the purchase cost"},
+
+  "supplySpent": "Потрачено",
+  "@supplySpent": {"description": "What the purchase cost"},
+
+  "supplyOverspent": "Перерасход",
+  "@supplyOverspent": {"description": "Spent over the approved total"},
+
+  "supplySaved": "Осталось",
+  "@supplySaved": {"description": "Spent under the approved total"},
+
+  "supplyReceiptPhotos": "Фото чека",
+  "@supplyReceiptPhotos": {"description": "Photos of the receipts"},
+
+  "supplyPurchaseCommentHint": "Где куплено, когда привезут",
+  "@supplyPurchaseCommentHint": {"description": "Hint of the purchase comment"},
+
+  "supplyPurchaseSubmit": "Материалы закуплены",
+  "@supplyPurchaseSubmit": {"description": "Confirms the purchase"},
+
+  "supplyPurchaseSaved": "Закупка отмечена, ждём доставку",
+  "@supplyPurchaseSaved": {"description": "Snackbar after the purchase"},
+
+  "supplyActionReceive": "Принять доставку",
+  "@supplyActionReceive": {"description": "Foreman's step"},
+
+  "supplyReceiveHint": "Укажите, сколько всего уже на объекте. Если привезли не всё, исправьте количество.",
+  "@supplyReceiveHint": {"description": "Text above the delivery form"},
+
+  "supplyOrdered": "Заказано: {quantity}",
+  "@supplyOrdered": {"description": "Ordered quantity", "placeholders": {"quantity": {"type": "String"}}},
+
+  "supplyReceivedLabel": "Всего получено, {unit}",
+  "@supplyReceivedLabel": {"description": "Field: received so far over all deliveries", "placeholders": {"unit": {"type": "String"}}},
+
+  "supplyReceivedBefore": "Раньше уже принято {quantity}",
+  "@supplyReceivedBefore": {"description": "Validation: less than was accepted before", "placeholders": {"quantity": {"type": "String"}}},
+
+  "supplyArrived": "Получено: {quantity}",
+  "@supplyArrived": {"description": "Received quantity of a short item", "placeholders": {"quantity": {"type": "String"}}},
+
+  "supplyNothingReceived": "Укажите, что привезли",
+  "@supplyNothingReceived": {"description": "Snackbar: every received quantity is zero"},
+
+  "supplyDeliveryPhotos": "Фото доставки",
+  "@supplyDeliveryPhotos": {"description": "Photos of the delivery"},
+
+  "supplyReceiveCommentHint": "Качество, чего не хватает",
+  "@supplyReceiveCommentHint": {"description": "Hint of the delivery comment"},
+
+  "supplyReceiveSubmit": "Всё получено",
+  "@supplyReceiveSubmit": {"description": "Confirms a full delivery"},
+
+  "supplyReceiveSubmitPart": "Получено частично",
+  "@supplyReceiveSubmitPart": {"description": "Confirms a short delivery"},
+
+  "supplyReceivedAll": "Доставка принята",
+  "@supplyReceivedAll": {"description": "Snackbar after a full delivery"},
+
+  "supplyReceivedPart": "Принято частично, заявка ждёт остаток",
+  "@supplyReceivedPart": {"description": "Snackbar after a short delivery"},
+
+  "supplyActionClose": "Закрыть без остатка",
+  "@supplyActionClose": {"description": "Closes a request with a part missing"},
+
+  "supplyHistory": "История",
+  "@supplyHistory": {"description": "History of a request"},
+
+  "moneyAmount": "{amount} сом",
+  "@moneyAmount": {"description": "An amount of money", "placeholders": {"amount": {"type": "String"}}}
 }

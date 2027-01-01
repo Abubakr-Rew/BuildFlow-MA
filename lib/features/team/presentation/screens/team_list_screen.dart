@@ -53,8 +53,8 @@ class _TeamListScreenState extends ConsumerState<TeamListScreen> {
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
-        // The director's shell keeps the projects tab, which has a FAB too,
-        // alive: two default hero tags break every page transition.
+        // The projects and supply tabs below have FABs too: equal default
+        // hero tags break every page transition.
         heroTag: null,
         onPressed: _invite,
         icon: const Icon(Icons.person_add),
@@ -67,6 +67,9 @@ class _TeamListScreenState extends ConsumerState<TeamListScreen> {
           children: [
             ScreenHeader(
               title: l10n.teamTitle,
+              onBack: Navigator.of(context).canPop()
+                  ? () => Navigator.of(context).pop()
+                  : null,
               actions: [
                 BfIconButton(
                   icon: Icons.person_search_rounded,
@@ -95,7 +98,7 @@ class _TeamListScreenState extends ConsumerState<TeamListScreen> {
                       );
                     }
 
-                    // Directors first, then foremen, then workers.
+                    // Directors first, then foremen, workers and the office.
                     final sorted = [...list]
                       ..sort((a, b) => a.role.index.compareTo(b.role.index));
 
@@ -160,7 +163,7 @@ class _TeamListScreenState extends ConsumerState<TeamListScreen> {
                 style: Theme.of(ctx).textTheme.titleMedium,
               ),
             ),
-            for (final role in [UserRole.foreman, UserRole.worker])
+            for (final role in UserRole.values.where((r) => !r.isOwner))
               ListTile(
                 leading: Icon(role.icon),
                 title: Text(role.label(l10n)),
@@ -340,11 +343,11 @@ class _MemberCard extends StatelessWidget {
         leading: AvatarInitials(name: member.name),
         title: Text(member.name),
         subtitle: Text(
-          member.role.isOwner
-              ? member.email
-              : '${member.email}\n${l10n.navProjects}: $projectCount',
+          member.role.isOnSite
+              ? '${member.email}\n${l10n.navProjects}: $projectCount'
+              : member.email,
         ),
-        isThreeLine: !member.role.isOwner,
+        isThreeLine: member.role.isOnSite,
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

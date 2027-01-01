@@ -127,6 +127,7 @@ FailureCode _byStatus(int status, String? hint, SupabaseCall call) =>
       404 when call == SupabaseCall.join || hint == 'invalid_invite_code' =>
         FailureCode.invalidInviteCode,
       404 => FailureCode.notFound,
+      409 when hint == 'supply_changed' => FailureCode.conflict,
       409 when call != SupabaseCall.data => FailureCode.emailTaken,
       409 => FailureCode.validation,
       413 => FailureCode.validation,
