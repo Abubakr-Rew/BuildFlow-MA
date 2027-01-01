@@ -77,8 +77,8 @@ class _SupplyReceiveScreenState extends ConsumerState<SupplyReceiveScreen> {
     final drafts = ref.read(photoDraftsProvider(_photoScope).notifier);
     setState(() => _submitting = true);
 
-    final Result<SupplyRequest> result = switch (await drafts.whenReady()) {
-      Err(:final failure) => Err(failure),
+    final result = switch (await drafts.whenReady()) {
+      Err(:final failure) => Err<SupplyRequest>(failure),
       Success(:final data) => await ref.read(supplyProvider.notifier).receive(
             widget.request.id,
             quantities: quantities,

@@ -34,4 +34,6 @@ const _$UserRoleEnumMap = {
   UserRole.owner: 'owner',
   UserRole.foreman: 'foreman',
   UserRole.worker: 'worker',
+  UserRole.supplier: 'supplier',
+  UserRole.accountant: 'accountant',
 };

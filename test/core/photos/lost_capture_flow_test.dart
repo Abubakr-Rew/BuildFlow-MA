@@ -6,6 +6,7 @@ import 'package:buildflow/core/storage/storage_providers.dart';
 import 'package:buildflow/core/widgets/photo_draft_tile.dart';
 import 'package:buildflow/features/chat/presentation/screens/chat_screen.dart';
 import 'package:buildflow/features/reports/presentation/screens/new_report_screen.dart';
+import 'package:buildflow/features/supply/presentation/screens/supply_detail_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -86,6 +87,21 @@ void main() {
       findsOneWidget,
     );
     expect(compressor.compressed, [_lostShot]);
+    await app.dispose();
+  });
+
+  testWidgets('a delivery photo waits for the delivery form of its request',
+      (tester) async {
+    final app = await restart(
+      tester,
+      const CaptureTarget.supply(userId: _foreman, requestId: 'supply-2'),
+    );
+
+    expect(find.byType(SupplyDetailScreen), findsOneWidget);
+    await tester.tap(find.text('Принять доставку'));
+    await app.settle();
+    expect(find.byType(PhotoDraftTile), findsOneWidget);
+    expect(app.container.read(lostCaptureProvider), isNull);
     await app.dispose();
   });
 

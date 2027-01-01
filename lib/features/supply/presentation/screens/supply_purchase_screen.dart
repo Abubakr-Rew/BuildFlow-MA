@@ -50,8 +50,8 @@ class _SupplyPurchaseScreenState extends ConsumerState<SupplyPurchaseScreen> {
 
     // Photos still being compressed are waited for; a failed one stops the
     // step until it's retried or removed.
-    final Result<SupplyRequest> result = switch (await drafts.whenReady()) {
-      Err(:final failure) => Err(failure),
+    final result = switch (await drafts.whenReady()) {
+      Err(:final failure) => Err<SupplyRequest>(failure),
       Success(:final data) =>
         await ref.read(supplyProvider.notifier).purchase(
               widget.request.id,

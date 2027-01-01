@@ -2,7 +2,6 @@ import 'package:buildflow/app/l10n/failure_messages.dart';
 import 'package:buildflow/app/l10n/generated/app_localizations.dart';
 import 'package:buildflow/app/theme/app_theme.dart';
 import 'package:buildflow/app/theme/theme_extensions.dart';
-import 'package:buildflow/core/error/result.dart';
 import 'package:buildflow/core/utils/number_text.dart';
 import 'package:buildflow/core/widgets/bf_card.dart';
 import 'package:buildflow/core/widgets/bf_text_field.dart';

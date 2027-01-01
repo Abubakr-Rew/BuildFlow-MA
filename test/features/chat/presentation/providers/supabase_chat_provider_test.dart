@@ -11,7 +11,9 @@ import 'package:buildflow/features/auth/domain/entities/user.dart';
 import 'package:buildflow/features/auth/domain/entities/user_role.dart';
 import 'package:buildflow/features/auth/domain/repositories/auth_repository.dart';
 import 'package:buildflow/features/auth/presentation/providers/auth_provider.dart';
+import 'package:buildflow/features/chat/data/chat_events.dart';
 import 'package:buildflow/features/chat/presentation/providers/chat_provider.dart';
+import 'package:buildflow/features/supply/presentation/providers/supply_ping_provider.dart';
 import 'package:buildflow/features/team/data/supabase_team_repository.dart';
 import 'package:buildflow/features/team/presentation/providers/team_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -176,6 +178,17 @@ void main() {
     final chats = container.read(chatListProvider).value!;
     expect(chats.single.title, 'Бакыт Касымов');
     expect(container.read(totalUnreadProvider), 1);
+  });
+
+  test('news of supply requests go on to the supply list', () async {
+    await signIn('u1');
+    await openChats();
+    final before = container.read(supplyPingProvider);
+
+    channels['u1']!.single.emit(const SupplyUpdated('s1'));
+    await pumpEventQueue();
+
+    expect(container.read(supplyPingProvider), before + 1);
   });
 
   test("signing out leaves the user's channel", () async {

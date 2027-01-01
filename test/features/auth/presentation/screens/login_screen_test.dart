@@ -4,6 +4,7 @@ import 'package:buildflow/core/storage/secure_storage.dart';
 import 'package:buildflow/core/widgets/bf_button.dart';
 import 'package:buildflow/core/widgets/bf_chip.dart';
 import 'package:buildflow/features/auth/data/fake_auth_repository.dart';
+import 'package:buildflow/features/auth/domain/entities/user_role.dart';
 import 'package:buildflow/features/auth/presentation/providers/auth_provider.dart';
 import 'package:buildflow/features/auth/presentation/screens/login_screen.dart';
 import 'package:buildflow/features/team/data/fake_team_store.dart';
@@ -99,7 +100,7 @@ void main() {
     await pumpLogin(tester, demo: true);
 
     expect(find.text(l10n.quickLogin), findsOneWidget);
-    expect(find.byType(BfChip), findsNWidgets(3));
+    expect(find.byType(BfChip), findsNWidgets(UserRole.values.length));
     expect(find.textContaining('123456'), findsOneWidget);
 
     await tester.tap(find.byType(BfChip).first);
@@ -114,7 +115,7 @@ void main() {
 
     expect(
       find.byType(BfChip),
-      kBackend == Backend.fake ? findsNWidgets(3) : findsNothing,
+      kBackend == Backend.fake ? findsNWidgets(UserRole.values.length) : findsNothing,
     );
   });
 }
